@@ -1530,8 +1530,8 @@ pilotos de cada cara de la torre, hexágonos del reactor) y por **atributos** `f
 | `REACTOR_ANILLOS` / `REACTOR_LUZ` / `RANURA_LUZ` / `PILOTOS_LUZ` | 3 / 1 / 1 / 1 | hexágonos concéntricos del reactor y cuánto emite cada luz |
 
 Medido (1.ª versión): 1 732 tris, caja 1,74 × 2,01 × 1,28, una pieza, `validar-modelo.py` **APTO**. En el
-cliente: `assets/npcs/bastion.glb` + `data/npcs/bastion.json`, en el bestiario (MOVIMIENTO 0,020). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 180`): **2 errores**, 30 aristas no-manifold
+cliente: `assets/npcs/bastion.glb` + `data/npcs/bastion.json`, en el bestiario (MOVIMIENTO 0,020). En
+`npc_catalog` desde la migración `2026.12.30.2` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 180`): **2 errores**, 30 aristas no-manifold
 (la ranura de luz es un aro sin tapas) y triángulos nunca visibles 9,6 %; es el único de los cuatro que entra
 casi en el rango de triángulos.
 

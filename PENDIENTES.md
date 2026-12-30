@@ -36,14 +36,17 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
   desconchado. Dial: `MARFIL` en `tools/bastion-volumenes.py`.
 - [ ] **Errores de la norma low-poly.** 30 aristas no-manifold (la ranura de luz es un aro sin tapas) y 9,6 % de
   triángulos nunca visibles.
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.30.2`, 3 en el 1-1); falta confirmarlo en el juego.
 
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda
   por decidir si se queda ahí.
 
-### Los tres
+### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo y Falce son provisionales, puestos por escalera de
-  tiempo en matarlos (35 / 40 / 45 s con el ION-1). Falta ajustarlos jugando.
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce y Bastión son provisionales, puestos por escalera
+  de tiempo en matarlos (35 / 40 / 45 / 50 s con el ION-1). Falta ajustarlos jugando.
+- [ ] **`dev-run.ps1` se cuelga cuando tiene que arrancar el game server.** El server hereda la salida del
+  script y la orden que lo lanzó no vuelve nunca, aunque el autotest termine bien. Pasa con tubería y con
+  redirección a archivo. Vive en `mex-orbit-client/tools/dev-run.ps1`.
