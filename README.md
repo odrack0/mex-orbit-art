@@ -1344,3 +1344,62 @@ El asset no cambió: un NPC monta igual las llamas y las bocas desde los marcado
 del Tábano como NPC; las de cuando se pilotaba se borraron.
 
 Consecuencia para las calcas: **todos los Tábanos llevan el mismo «07»**. Si molesta, `CALCA_TEXTO = ""`.
+
+## NPC orgánico por código: el Erizo-08 (29-dic-2026)
+
+Segundo modelo por código, y el primero **orgánico**. Sale de tres láminas (`source/3d-models/procedural/erizo-08/concepto/`).
+Funciona porque la criatura es de simetría radial: no se esculpe, se describe.
+
+```bash
+blender --background --factory-startup --python tools/erizo-volumenes.py -- source/3d-models/procedural/erizo-08
+# SIN_TEXTURA=1 delante: solo la forma con materiales planos (rápido, para afinar la silueta)
+```
+
+Deja `erizo-08-juego.glb`, `texturas/`, `renders/` y `reporte.txt`. Tarda ~1 minuto.
+
+**La forma es una superficie en coordenadas polares.** Cada rayo que sale del centro llega hasta el contorno de
+la estrella, `contorno(ángulo)`, y el alto a lo largo del rayo es un perfil central (cúpula del cuerpo + cresta
+de la espina) que cae a cero en el contorno. Arriba y abajo comparten el vértice del contorno: el filo de las
+espinas es una arista viva. Encima van dos anillos de **pétalos** en espiral (hojas con el borde de fuera
+levantado) y el **ojo**, un casquete de esfera.
+
+| Dial | Valor | Qué mueve |
+|---|---|---|
+| `LARGO` | (1,00 · 0,81) | radio de la punta: espina larga y corta (medido en la lámina) |
+| `CUERPO` | 0,45 | radio del cuerpo, donde nacen los valles |
+| `ESPINA_AFILADO` | 2,2 | más = espinas más finas |
+| `ESPINA_GIRO` | 0 | grados que se curva la punta (0 = rectas, como la lámina de geometría) |
+| `SECTOR` / `ANILLOS` | 12 / 16 | resolución del cuerpo: alrededor por espina y del centro al contorno |
+| `ALTO_CUPULA` / `ALTO_CRESTA` | 0,10 / 0,10 | alto del cuerpo y de la cresta de la espina donde nace |
+| `VIENTRE` / `VIENTRE_LOBULOS` | 0,17 / 0,07 | profundidad del ápice de abajo y ondulación de sus costillas |
+| `OJO_RADIO` / `OJO_Z` | 0,20 / 0,11 | la esfera del ojo: asoma 0,31 |
+| `PETALOS` | 7 + 8 | por anillo: cuántos, radios, barrido, ancho, alzado, desfase |
+| `PETALO_APOYO` | 0,66 | hasta dónde llega la cúpula en que apoyan los pétalos |
+
+**Texturas**, igual que el Tábano: materiales procedurales que pintan por posición (aquí en polares: radio,
+sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de 1024 en un solo material.
+
+| Dial | Valor | Qué mueve |
+|---|---|---|
+| `PIEL_OSCURA` / `PIEL_CLARA` | azul petróleo / verde agua | caparazón y punta de la espina |
+| `VENA` / `LUZ` | cian claro / cian | color de la vena y de lo que emite |
+| `VENA_ANCHO` / `VENAS_RAMAS` | 0,008 / 9 | grosor de la vena central y ramas por unidad |
+| `CHISPAS` | 24 | densidad de los puntos de luz del caparazón |
+| `FIBRAS` | 30 | vetas del caparazón por sector |
+| `RELIEVE` | 0,010 | profundidad del mapa de normales |
+
+Medido: 9 412 tris, caja 2,0 × 2,0 × 0,49, una pieza, `validar-modelo.py` **APTO** (aviso: albedo desbalanceado
+0,236, por el contraste caparazón oscuro / espinas claras, no por luz cocida). En el cliente: `assets/npcs/erizo.glb`
++ `data/npcs/erizo.json`, en el bestiario. **No está en `npc_catalog`.**
+
+Norma low-poly (`--type=npc_normal --screen-size 180`): **1 error**, triángulos nunca visibles 32,4 % (el cuerpo
+bajo los pétalos y el ojo, y los pétalos solapados), y aviso de triángulos (9 412 contra 2 000–4 000).
+
+Trampas y lo que falta:
+
+- Los pétalos apoyaban en la superficie de la estrella y se caían a cero en los valles: caparazón dentado.
+  Apoyan en `cupula()`, que no tiene estrella.
+- Las ramas de las venas, sin ruido en la fase, salen equidistantes y parecen un abeto.
+- **Lejos del concepto todavía:** los pétalos son discos planos, sin el borde festoneado ni las fibras a lo largo
+  de la hoja; las espinas son rectas (la lámina de concepto las curva, la de geometría no) y opacas, sin la
+  translucidez; el ojo no tiene refracción.

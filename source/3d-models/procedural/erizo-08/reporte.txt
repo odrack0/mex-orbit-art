@@ -1,0 +1,2 @@
+triangulos 9412
+caja       X 2.000  Y 2.000  Z 0.492
