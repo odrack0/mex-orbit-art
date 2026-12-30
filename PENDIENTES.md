@@ -38,6 +38,16 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
   triángulos nunca visibles.
 - [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.30.2`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Tenaza-11
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Los cantos siguen pálidos en el juego.** Ya se oscurecieron una vez; el sol los aclara igual. Diales:
+  `CANTO`, `CANTO_SOMBRA` y `BISEL` en `tools/tenaza-volumenes.py`.
+- [ ] **Falta detalle de la lámina.** Las pinzas son lisas (sin el escalón ni las placas del concepto) y el
+  costado no tiene las placas inclinadas de la vista lateral. Hay margen: 1 004 triángulos contra 2 000–4 000.
+- [ ] **Error de la norma low-poly.** 8,3 % de triángulos nunca visibles (bases de los bloques dentro del casco).
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda

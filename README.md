@@ -1537,3 +1537,52 @@ casi en el rango de triángulos.
 
 Decisión de forma: la lámina de geometría dibuja **seis** placas desde arriba y la de concepto deja el frente
 abierto con el panel del aspa. Se siguió el concepto: tres placas alternas con tres paneles abiertos.
+
+## NPC mecánico por código: el Tenaza-11 (30-dic-2026)
+
+Quinto bicho por código y el primero de **superficie dura bilateral**: dos pinzas a proa, casco con seis módulos
+blindados de núcleo en rombo, canal de luz central y bloque de motores a popa. Láminas en
+`source/3d-models/procedural/tenaza-11/concepto/`.
+
+```bash
+blender --background --factory-startup --python tools/tenaza-volumenes.py -- source/3d-models/procedural/tenaza-11
+#   SIN_TEXTURA=1 -> solo la forma y sus renders (segundos, para afinar la silueta)
+```
+
+Todo sale de **un contorno**, el octágono (un rectángulo con las esquinas en chaflán), usado de dos maneras:
+
+| primitiva | qué es | para qué |
+|---|---|---|
+| `bloque()` | octágonos horizontales apilados (medio ancho, medio largo, chaflán, z) | módulos, aletas, hombros, canal, raíles, motores, toberas |
+| `viga()` | octágonos verticales barridos a lo largo de Y | el casco y las dos pinzas |
+
+La pintura decide por la **normal** de la cara qué es cada cosa (lomo, chaflán o costado) y por los atributos
+`fu`/`fv` de cada bloque dónde van el bisel y el rombo. Así el canto de metal cae solo en los chaflanes, sin UV
+a mano.
+
+| dial | valor | qué mueve |
+|---|---|---|
+| `CASCO` / `PINZA` | secciones (y, x, medio ancho, z abajo, z arriba, chaflán) | el casco y cada pinza; la x de `PINZA` es cuánto se abren |
+| `MODULO` / `MODULO_X` / `MODULO_Y` | ver script | los seis módulos blindados: perfil, distancia al eje y sus tres posiciones |
+| `HOMBRO` / `HOMBRO_POS` | ver script | la placa donde la pinza entra en el casco |
+| `ALETA` / `ALETA_X` / `ALETA_Y` | ver script | las tres placas de cada costado |
+| `CANAL` / `CANAL_Y` / `RIEL` / `RIEL_X` | ver script | la tira de luz central y los raíles que la flanquean |
+| `MOTOR` / `MOTOR_Y` / `TOBERA` / `TOBERA_POS` / `REJA` / `REJA_POS` | ver script | el bloque de popa, sus dos bocas y las rejas de luz de encima |
+| `VERDE_SOMBRA` / `VERDE` | (0,006 0,040 0,004) / (0,018 0,120 0,008) | el blindaje |
+| `CANTO_SOMBRA` / `CANTO` | (0,040 0,050 0,036) / (0,105 0,125 0,090) | el metal de los chaflanes |
+| `PIZARRA` / `PIZARRA_CLARA` | (0,008 0,014 0,022) / (0,022 0,036 0,052) | el lomo del casco y de las pinzas |
+| `LUZ` | (0,16 1,00 0,00) | lo que emite |
+| `BISEL` | 0,80 | desde dónde el bloque se pinta como canto |
+| `ROCE` | 0,72 | umbral de la pintura rozada (menos = más roce) |
+| `ROMBO` / `ROMBO_LUZ` | (0,36 0,62) / 1,0 | medio ancho y medio largo del núcleo, y cuánto emite |
+| `RENDIJAS` / `RENDIJA_Z` / `RENDIJA_LUZ` | 16 / (−0,050 −0,012) / 0,9 | las rendijas de luz de los costados |
+
+**Calibrado en el bestiario, no en Blender** (la misma trampa del Falce): con la paleta de la lámina el lima
+`(0,40 1,00 0,02)` salía **amarillo** en el pico del pulso (×3 satura rojo y verde a la vez), los cantos casi
+blancos y la pizarra marrón por el sol cálido. Se bajó el rojo de la luz, se oscurecieron los cantos a menos de
+la mitad y la pizarra se llevó hacia el azul.
+
+Medido: 1 004 tris, caja 0,98 × 2,01 × 0,30, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,029). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
+8,3 % (las bases de los bloques, hundidas en el casco); queda por debajo del rango de triángulos (2 000–4 000).
