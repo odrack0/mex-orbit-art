@@ -102,9 +102,12 @@ def bloque(bm, C, mat, cx, cy, niveles, inclina=0.0):
 
 
 def viga(bm, C, mat, secciones, sx=1):
-    """Octagonos verticales barridos a lo largo de Y."""
-    loft(bm, C, mat, [[(Vector((sx * cx + dx, y, (z0 + z1) / 2 + dz)), 0.0, 0.0)
-                       for dx, dz in octagono(a, (z1 - z0) / 2, c)] for y, cx, a, z0, z1, c in secciones])
+    """Octagonos verticales barridos a lo largo de Y. fu = posicion a lo ancho del LOMO (-1..1 en la cara
+    de arriba), fv = avance a lo largo (0 en la primera seccion, 1 en la ultima)."""
+    n = len(secciones) - 1
+    loft(bm, C, mat, [[(Vector((sx * cx + dx, y, (z0 + z1) / 2 + dz)), dx / (a - c), j / n)
+                       for dx, dz in octagono(a, (z1 - z0) / 2, c)]
+                      for j, (y, cx, a, z0, z1, c) in enumerate(secciones)])
 
 
 def construir():
@@ -170,6 +173,13 @@ LUZ = (0.16, 1.00, 0.00)                # lo que emite: rombos, canal, rendijas 
 ROCE = 0.72                 # umbral del ruido: menos = mas pintura rozada
 ROMBO = (0.36, 0.62)        # medio ancho y medio largo del nucleo, en fraccion del modulo
 ROMBO_LUZ = 1.0
+REBORDE = 0.66              # lomo de casco y pinzas: desde donde empieza el reborde de metal (0..1 del medio ancho)
+REBORDE_PUNTA = 0.90        # y desde que avance (fv) la punta de la pinza es toda de metal
+JUNTAS = 6.5                # juntas de panel por unidad a lo largo del casco y las pinzas
+JUNTA_ANCHO = 0.016         # grosor de la junta, en unidades del modelo (menos de ~0.012 no llega al juego)
+MARCO = (0.58, 0.66)        # la junta que enmarca el lomo de cada modulo (fraccion de su medio lado)
+PLACA_JUNTA = 0.07          # medio grosor de la junta que parte en dos cada placa (fraccion de su medio largo)
+JUNTA_TONO = 0.25           # cuanto queda del color en la junta
 RENDIJAS = 16.0             # rendijas de luz por unidad a lo largo de los costados
 RENDIJA_Z = (-0.050, -0.012)
 RENDIJA_LUZ = 0.9
@@ -265,23 +275,36 @@ def _arbol(mat):
                      mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", y, RENDIJAS)), 0.55))
         base = mezcla(lomo, verde, mezcla(mate("MULTIPLY_ADD", grano, 0.5, 0.25), PIZARRA, PIZARRA_CLARA))
         base = mezcla(o_(chaflan, y_(roce, no_lomo)), base, canto)
+        # el lomo va HUNDIDO: reborde de metal alrededor y pizarra dentro (el hueco lo pone el relieve)
+        reborde = y_(lomo, o_(mate("GREATER_THAN", mate("ABSOLUTE", u), REBORDE),
+                              mate("GREATER_THAN", v, REBORDE_PUNTA)))
+        base = mezcla(reborde, base, canto)
+        junta = y_(mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", y, JUNTAS)), JUNTA_ANCHO * JUNTAS),
+                   mate("SUBTRACT", 1.0, reborde))
+        base = mezcla(junta, base, [c * JUNTA_TONO for c in PIZARRA])
         base = mezcla(rendija, base, negro)                 # donde emite, el color base se apaga
         emite = mezcla(mate("MULTIPLY", rendija, RENDIJA_LUZ), negro, LUZ)
         metal = mate("MULTIPLY_ADD", chaflan, 0.3, 0.15)
-        altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.2), rendija)
+        altura = mate("SUBTRACT", mate("ADD", mate("MULTIPLY", grano, 0.2), reborde), mate("ADD", rendija, junta))
     elif mat.name in ("Blindaje", "Placa"):
         au, av = mate("ABSOLUTE", u), mate("ABSOLUTE", v)
         bisel = chaflan     # el canto de metal va SOLO en las caras inclinadas; las verticales son blindaje
         base = mezcla(o_(bisel, roce), verde, canto)
         if mat.name == "Blindaje":
             d = mate("ADD", mate("DIVIDE", au, ROMBO[0]), mate("DIVIDE", av, ROMBO[1]))
+            marco = y_(lomo, entre(mate("MAXIMUM", au, av), MARCO[0], MARCO[1]), mate("GREATER_THAN", d, 1.28))
+            base = mezcla(marco, base, [c * JUNTA_TONO for c in VERDE_SOMBRA])
             rombo = y_(lomo, mate("LESS_THAN", d, 1.0))
             engaste = y_(lomo, entre(d, 1.0, 1.28))
             base = mezcla(engaste, base, PIZARRA)
             base = mezcla(rombo, base, [c * 0.5 for c in VERDE_SOMBRA])
             # facetas: mas luz en el centro del rombo
             emite = mezcla(mate("MULTIPLY", rombo, mate("MULTIPLY_ADD", d, -0.45 * ROMBO_LUZ, ROMBO_LUZ)), negro, LUZ)
-            altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.15), engaste)
+            altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.15), mate("ADD", engaste, marco))
+        else:
+            junta = mate("LESS_THAN", av, PLACA_JUNTA)
+            base = mezcla(junta, base, [c * JUNTA_TONO for c in VERDE_SOMBRA])
+            altura = mate("SUBTRACT", 0.0, junta)
         metal = mate("MULTIPLY", bisel, 0.2)
     elif mat.name == "Luz":
         base = (0.015, 0.04, 0.002)

@@ -1576,6 +1576,10 @@ a mano.
 | `LUZ` | (0,16 1,00 0,00) | lo que emite |
 | `ROCE` | 0,72 | umbral de la pintura rozada (menos = más roce) |
 | `ROMBO` / `ROMBO_LUZ` | (0,36 0,62) / 1,0 | medio ancho y medio largo del núcleo, y cuánto emite |
+| `REBORDE` / `REBORDE_PUNTA` | 0,66 / 0,90 | lomo de casco y pinzas: desde dónde empieza el reborde de metal a lo ancho, y desde qué avance la punta es toda de metal |
+| `JUNTAS` / `JUNTA_ANCHO` / `JUNTA_TONO` | 6,5 / 0,016 / 0,25 | juntas de panel a lo largo de casco y pinzas: cuántas por unidad, grosor y cuánto color queda |
+| `MARCO` | (0,58 0,66) | la junta que enmarca el lomo de cada módulo |
+| `PLACA_JUNTA` | 0,07 | la junta que parte en dos cada placa de costado, de hombro y de pinza |
 | `RENDIJAS` / `RENDIJA_Z` / `RENDIJA_LUZ` | 16 / (−0,050 −0,012) / 0,9 | las rendijas de luz de los costados |
 
 **Calibrado en el bestiario, no en Blender** (la misma trampa del Falce): con la paleta de la lámina el lima
@@ -1587,7 +1591,12 @@ Segunda pasada (misma fecha): escalón en las pinzas, placa de blindaje sobre ca
 inclinadas y más altas, y cantos a la mitad de claros. El canto pasó a pintarse **solo en las caras inclinadas**:
 antes cubría también las verticales de cada bloque (el dial `BISEL`, retirado) y el bicho se leía gris.
 
-Medido (2.ª versión): 1 124 tris, caja 0,99 × 2,01 × 0,30, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+Tercera pasada (misma fecha), solo pintura: el lomo de las pinzas va **hundido** (reborde de metal alrededor,
+pizarra dentro; el hueco lo pone el mapa de normales, no la malla) y hay juntas de panel. `viga()` pasó a
+escribir `fu`/`fv` (ancho del lomo y avance) para poder pintar el reborde. A tamaño de juego se leen el reborde
+y el marco de los módulos; las juntas transversales, de 0,016, casi no llegan.
+
+Medido (2.ª y 3.ª versión, misma malla): 1 124 tris, caja 0,99 × 2,01 × 0,30, una pieza, `validar-modelo.py` **APTO**. En el cliente:
 `assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,030). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
 9,0 % (las bases de los bloques, hundidas en el casco); queda por debajo del rango de triángulos (2 000–4 000).

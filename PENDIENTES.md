@@ -40,10 +40,12 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Tenaza-11
 
-- [ ] **Dictamen del parecido.** 2.ª versión (escalón y placa en las pinzas, costados inclinados, cantos
-  oscuros), solo en el bestiario. Falta que el usuario la vea.
-- [ ] **Sigue lejos del detalle de la lámina.** Faltan el lomo hundido de las pinzas con su reborde, las juntas
-  de panel y los tornillos. Hay margen: 1 124 triángulos contra 2 000–4 000.
+- [ ] **Dictamen del parecido.** 3.ª versión (lomo hundido con reborde, juntas de panel), solo en el
+  bestiario. Falta que el usuario la vea.
+- [ ] **Las juntas transversales casi no se ven en el juego.** En el render sí; a 190 px se pierden. Diales:
+  `JUNTA_ANCHO` y `JUNTA_TONO` en `tools/tenaza-volumenes.py`.
+- [ ] **El lomo hundido es solo pintura y relieve.** Si se quiere que proyecte sombra, hay que hundirlo en la
+  malla. Hay margen: 1 124 triángulos contra 2 000–4 000.
 - [ ] **El lima amarillea en el pico del pulso.** Menos que antes, pero el canal y las toberas aún tiran a
   amarillo. Dial: `LUZ` en `tools/tenaza-volumenes.py`, o bajar `max_intensity` en la ficha del cliente.
 - [ ] **Error de la norma low-poly.** 9,0 % de triángulos nunca visibles (bases de los bloques dentro del casco).
