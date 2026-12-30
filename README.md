@@ -1366,15 +1366,18 @@ levantado) y el **ojo**, un casquete de esfera.
 | Dial | Valor | Qué mueve |
 |---|---|---|
 | `LARGO` | (1,00 · 0,81) | radio de la punta: espina larga y corta (medido en la lámina) |
-| `CUERPO` | 0,45 | radio del cuerpo, donde nacen los valles |
-| `ESPINA_AFILADO` | 2,2 | más = espinas más finas |
-| `ESPINA_GIRO` | 0 | grados que se curva la punta (0 = rectas, como la lámina de geometría) |
+| `CUERPO` | 0,47 | radio del cuerpo, donde nacen los valles |
+| `ESPINA_AFILADO` | 2,5 | más = espinas más finas |
+| `ESPINA_GIRO` | 26 | grados que se curva la punta, en hoz (0 = rectas, como la lámina de geometría) |
+| `ESPINA_CAIDA` | 0,05 | lo que baja la punta bajo el plano |
+| `CRESTA_FILO` | 0,9 | perfil a través de la espina: <1 cresta en arista, 2,5 lomo redondo |
 | `SECTOR` / `ANILLOS` | 12 / 16 | resolución del cuerpo: alrededor por espina y del centro al contorno |
 | `ALTO_CUPULA` / `ALTO_CRESTA` | 0,10 / 0,10 | alto del cuerpo y de la cresta de la espina donde nace |
 | `VIENTRE` / `VIENTRE_LOBULOS` | 0,17 / 0,07 | profundidad del ápice de abajo y ondulación de sus costillas |
 | `OJO_RADIO` / `OJO_Z` | 0,20 / 0,11 | la esfera del ojo: asoma 0,31 |
-| `PETALOS` | 7 + 8 | por anillo: cuántos, radios, barrido, ancho, alzado, desfase |
+| `PETALOS` | 6 + 8 | por anillo: cuántos, radios, barrido, ancho, alzado, desfase |
 | `PETALO_APOYO` | 0,66 | hasta dónde llega la cúpula en que apoyan los pétalos |
+| `PETALO_FESTONES` / `FESTON` | 4 / 0,42 | arcos del borde de fuera del pétalo y cuánto muerde cada uno |
 
 **Texturas**, igual que el Tábano: materiales procedurales que pintan por posición (aquí en polares: radio,
 sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de 1024 en un solo material.
@@ -1385,21 +1388,30 @@ sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de
 | `VENA` / `LUZ` | cian claro / cian | color de la vena y de lo que emite |
 | `VENA_ANCHO` / `VENAS_RAMAS` | 0,008 / 9 | grosor de la vena central y ramas por unidad |
 | `CHISPAS` | 24 | densidad de los puntos de luz del caparazón |
-| `FIBRAS` | 30 | vetas del caparazón por sector |
+| `FIBRAS` | 30 | vetas a lo largo de la espina, por sector |
+| `FIBRA_HOJA` / `PETALO_PASO` | 26 / 0,085 | fibras en espiral del caparazón (entero: cierra sin costura) y paso de la espiral |
+| `PLIEGUES` | 55 | pliegues del faldón entre espinas, paralelos al contorno |
+| `PIEL_BORDE` / `FILO_LUZ` | marfil verdoso / 0,30 | canto pálido de pétalos y espinas, y cuánto emite el filo de la espina |
+| `TRASLUZ` | 0,05 | luz propia de la espina: finge la translucidez |
+| `RED` | 7 | celdas de la red fina de la espina (×2,6) |
 | `RELIEVE` | 0,010 | profundidad del mapa de normales |
 
-Medido: 9 412 tris, caja 2,0 × 2,0 × 0,49, una pieza, `validar-modelo.py` **APTO** (aviso: albedo desbalanceado
-0,236, por el contraste caparazón oscuro / espinas claras, no por luz cocida). En el cliente: `assets/npcs/erizo.glb`
+Medido (2.ª versión): 10 548 tris, caja 1,80 × 1,80 × 0,49 (las espinas en hoz ya no caen sobre los ejes), una
+pieza, `validar-modelo.py` **APTO**. En el cliente: `assets/npcs/erizo.glb`
 + `data/npcs/erizo.json`, en el bestiario. **No está en `npc_catalog`.**
 
-Norma low-poly (`--type=npc_normal --screen-size 180`): **1 error**, triángulos nunca visibles 32,4 % (el cuerpo
-bajo los pétalos y el ojo, y los pétalos solapados), y aviso de triángulos (9 412 contra 2 000–4 000).
+Norma low-poly (`--type=npc_normal --screen-size 180`): **1 error**, triángulos nunca visibles 33,2 % (el cuerpo
+bajo los pétalos y el ojo, y los pétalos solapados), y aviso de triángulos (10 548 contra 2 000–4 000).
 
 Trampas y lo que falta:
 
 - Los pétalos apoyaban en la superficie de la estrella y se caían a cero en los valles: caparazón dentado.
   Apoyan en `cupula()`, que no tiene estrella.
 - Las ramas de las venas, sin ruido en la fase, salen equidistantes y parecen un abeto.
-- **Lejos del concepto todavía:** los pétalos son discos planos, sin el borde festoneado ni las fibras a lo largo
-  de la hoja; las espinas son rectas (la lámina de concepto las curva, la de geometría no) y opacas, sin la
-  translucidez; el ojo no tiene refracción.
+- **La pintura va por posición y la malla curva las espinas:** el ángulo se desenrosca en el shader con la misma
+  fórmula que `punto()`. Si se cambia una, se cambia la otra, o las venas se salen de la espina.
+- **El canto de pétalos y espinas no sale de la posición:** lo marca un atributo de vértice (`borde`) que se borra
+  antes de exportar; si saliera como COLOR_0, Godot teñiría el albedo con él.
+- Una red de venas de Voronoi en el caparazón se lee como cristal roto (líneas rectas). Quitada.
+- **Lejos del concepto todavía:** los festones son en zigzag, no arcos lisos; la translucidez de la espina y el
+  reflejo del ojo son pintura, no material; las venas del concepto son más finas y ramificadas.

@@ -26,9 +26,11 @@ SIN_TEXTURA = os.environ.get("SIN_TEXTURA") == "1"
 # ----------------------------------------------------------------- diales de forma
 ESPINAS = 8                 # alternan larga / corta
 LARGO = (1.00, 0.81)        # radio de la punta: espina larga, espina corta
-CUERPO = 0.45               # radio del cuerpo (donde nacen los valles entre espinas)
-ESPINA_AFILADO = 2.2        # mas = espinas mas finas (el contorno cae antes hacia el valle)
-ESPINA_GIRO = 0.0           # grados que se curva la punta (0 = rectas, como la lamina de geometria)
+CUERPO = 0.47               # radio del cuerpo (donde nacen los valles entre espinas)
+ESPINA_AFILADO = 2.5        # mas = espinas mas finas (el contorno cae antes hacia el valle)
+ESPINA_GIRO = 26.0          # grados que se curva la punta, en hoz (0 = rectas, como la lamina de geometria)
+ESPINA_CAIDA = 0.05         # lo que baja la punta bajo el plano (la vista lateral de la lamina)
+CRESTA_FILO = 0.9           # perfil a traves de la espina: <1 = cresta en arista, 2.5 = lomo redondo
 SECTOR = 12                 # segmentos por espina alrededor
 ANILLOS = 16                # anillos del centro al contorno
 
@@ -45,10 +47,12 @@ OJO_Z = 0.11                # centro de la esfera: asoma 0,31 sobre el plano
 # anillos de petalos del caparazon: (cuantos, radio donde nace, radio donde acaba, grados que barre,
 #                                    medio ancho, alzado del borde de fuera, desfase en grados)
 PETALOS = [
-    (7, 0.205, 0.35, 105.0, 0.060, 0.050, 0.0),
-    (8, 0.29, 0.43, 88.0, 0.070, 0.045, 20.0),
+    (6, 0.205, 0.345, 118.0, 0.070, 0.060, 0.0),
+    (8, 0.30, 0.42, 92.0, 0.070, 0.050, 20.0),
 ]
-PETALO_U, PETALO_V = 16, 4
+PETALO_U, PETALO_V = 24, 4
+PETALO_FESTONES = 4         # arcos del borde de fuera; las puntas caen entre arco y arco (ala de murcielago)
+FESTON = 0.42               # cuanto muerde cada arco, en fraccion del medio ancho
 PETALO_APOYO = 0.66         # radio hasta donde llega la cupula en la que apoyan los petalos
 
 
@@ -68,9 +72,15 @@ def central(s):
     return ALTO_CRESTA * max(0.0, 1.0 - (s - CUERPO) / (1.0 - CUERPO)) ** CRESTA_EXP
 
 
+def fuera(s):
+    """0 en el cuerpo, 1 en la punta de una espina larga."""
+    return max(0.0, min(1.0, (s - CUERPO) / (1.0 - CUERPO)))
+
+
 def z_arriba(s, th):
     t = min(1.0, s / contorno(th))
-    return central(s) * (1.0 - t ** BORDE_EXP) ** 0.6
+    e = BORDE_EXP + (CRESTA_FILO - BORDE_EXP) * min(1.0, fuera(s) * 3.0)
+    return central(s) * (1.0 - t ** e) ** 0.6
 
 
 def cupula(s):
@@ -87,11 +97,12 @@ def z_abajo(s, th):
 
 def punto(s, th, z):
     # la punta de la espina se curva: el angulo avanza con el cuadrado de lo que sobresale del cuerpo
-    giro = radians(ESPINA_GIRO) * max(0.0, (s - CUERPO) / (1.0 - CUERPO)) ** 2
-    return Vector((s * cos(th + giro), s * sin(th + giro), z))
+    f = fuera(s)
+    giro = radians(ESPINA_GIRO) * f * f
+    return Vector((s * cos(th + giro), s * sin(th + giro), z - ESPINA_CAIDA * f * f))
 
 
-def construir_cuerpo(bm):
+def construir_cuerpo(bm, borde):
     n = ESPINAS * SECTOR
     arriba = bm.verts.new((0, 0, z_arriba(0.0, 0.0)))
     abajo = bm.verts.new((0, 0, z_abajo(0.0, 0.0)))
@@ -104,6 +115,7 @@ def construir_cuerpo(bm):
             s = t * contorno(th)
             if j == ANILLOS:                   # el contorno: arriba y abajo comparten vertice
                 v = bm.verts.new(punto(s, th, 0.0))
+                v[borde] = 1.0
                 fa.append(v)
                 fb.append(v)
             else:
@@ -122,7 +134,7 @@ def construir_cuerpo(bm):
                           filas_b[j][i])).material_index = 1
 
 
-def construir_petalo(bm, phi0, r0, r1, barrido, ancho, alzado):
+def construir_petalo(bm, borde, phi0, r0, r1, barrido, ancho, alzado):
     """Una escama del caparazon: hoja que nace junto al ojo y se abre en espiral, con el borde
     de fuera levantado sobre la escama siguiente."""
     arriba, abajo = [], []
@@ -134,11 +146,14 @@ def construir_petalo(bm, phi0, r0, r1, barrido, ancho, alzado):
         fa, fb = [], []
         for b in range(PETALO_V + 1):
             v = -1.0 + 2.0 * b / PETALO_V
-            r = rc + v * w
+            feston = 1.0 - FESTON * abs(sin(pi * PETALO_FESTONES * u)) if v > 0 else 1.0
+            r = rc + v * w * feston
             base = cupula(r)
             sube = alzado * (0.30 + 0.70 * (v + 1.0) / 2.0) * sin(pi * u) ** 0.5
             fa.append(bm.verts.new((r * cos(phi), r * sin(phi), base + sube)))
             fb.append(bm.verts.new((r * cos(phi), r * sin(phi), base - 0.012)))
+            if b == PETALO_V:
+                fa[-1][borde] = 1.0
         arriba.append(fa)
         abajo.append(fb)
     for a in range(PETALO_U):
@@ -173,10 +188,13 @@ def construir_ojo(bm):
 
 def construir():
     bm = bmesh.new()
-    construir_cuerpo(bm)
+    # "borde" marca el filo de las espinas y el canto de fuera de cada petalo: la pintura no puede
+    # sacarlo de la posicion. Se borra antes de exportar.
+    borde = bm.verts.layers.float.new("borde")
+    construir_cuerpo(bm, borde)
     for cuantos, r0, r1, barrido, ancho, alzado, desfase in PETALOS:
         for k in range(cuantos):
-            construir_petalo(bm, radians(desfase) + 2 * pi * k / cuantos, r0, r1, barrido, ancho, alzado)
+            construir_petalo(bm, borde, radians(desfase) + 2 * pi * k / cuantos, r0, r1, barrido, ancho, alzado)
     construir_ojo(bm)
     bm.normal_update()
     me = bpy.data.meshes.new("Erizo")
@@ -208,7 +226,7 @@ TEX_ISLA = 0.004
 RELIEVE = 0.010             # profundidad del relieve del mapa de normales
 
 PIEL_OSCURA = (0.012, 0.070, 0.090)     # el caparazon
-PIEL_CLARA = (0.30, 0.74, 0.68)         # la espina, hacia la punta
+PIEL_CLARA = (0.26, 0.70, 0.64)         # la espina, hacia la punta
 VENA = (0.40, 0.95, 0.95)               # color de la vena sobre la piel
 LUZ = (0.10, 0.85, 1.00)                # lo que emite (bioluminiscencia)
 VIENTRE_COLOR = (0.035, 0.17, 0.19)
@@ -217,6 +235,13 @@ OJO_NEBULOSA = (0.09, 0.03, 0.17)
 VENAS_RAMAS = 9.0           # ramas por unidad a lo largo de la espina
 VENA_ANCHO = 0.008          # medio ancho de la vena central donde nace
 CHISPAS = 24.0              # densidad de los puntos de luz del caparazon
+PIEL_BORDE = (0.70, 0.97, 0.90)         # el canto palido de petalos y espinas
+TRASLUZ = 0.05              # luz propia de la espina: finge la translucidez (el cliente no la tiene)
+FILO_LUZ = 0.30             # cuanto emite el filo de la espina
+FIBRA_HOJA = 26             # fibras que recorren el caparazon en espiral (entero: cierra la vuelta sin costura)
+PETALO_PASO = 0.085         # radio que gana la espiral por radian: el de los petalos (r1-r0)/barrido
+PLIEGUES = 55.0             # pliegues del faldon entre espinas, paralelos al contorno
+RED = 7.0                   # celdas de la red fina de la espina (x2,6)
 FIBRAS = 30.0               # vetas del caparazon por sector
 
 
@@ -281,17 +306,39 @@ def _arbol(mat):
     L.new(pos, xyz.inputs[0])
     x, y, z = xyz.outputs
     s = mate("SQRT", mate("ADD", mate("MULTIPLY", x, x), mate("MULTIPLY", y, y)))
-    k = mate("MULTIPLY", mate("ARCTAN2", y, x), ESPINAS / (2 * pi))     # 1 por espina
+    # el angulo se DESENROSCA: la malla curva las espinas (punto()) y la pintura tiene que seguirlas
+    f = mate("MULTIPLY_ADD", s, 1.0 / (1.0 - CUERPO), -CUERPO / (1.0 - CUERPO), tope=True)
+    ang = mate("SUBTRACT", mate("ARCTAN2", y, x), mate("MULTIPLY", mate("MULTIPLY", f, f), radians(ESPINA_GIRO)))
+    k = mate("MULTIPLY", ang, ESPINAS / (2 * pi))     # 1 por espina
     a = mate("SUBTRACT", mate("FRACT", mate("ADD", k, 0.5)), 0.5)       # 0 en el eje de la espina
     lateral = mate("MULTIPLY", mate("MULTIPLY", s, a), 2 * pi / ESPINAS)    # distancia al eje
     negro = (0.0, 0.0, 0.0)
     rug, metal, altura, emite = 0.4, 0.0, 0.0, negro
 
     if mat.name == "Piel":
-        punta = rampa(s, 0.38, 0.72)
-        fibra = ruido(vec(mate("MULTIPLY", k, FIBRAS), mate("MULTIPLY", s, 3.0), mate("MULTIPLY", z, 3.0)), 1.0)
+        atr = N.new("ShaderNodeAttribute")
+        atr.attribute_name = "borde"
+        filo = mate("POWER", atr.outputs["Fac"], 6.0)
+        punta = rampa(s, 0.40, 0.70)
+        espina = rampa(s, 0.44, 0.54)                   # 0 caparazon, 1 espina
+        # fibras: en espiral por el caparazon (a lo largo de cada petalo) y a lo largo de la espina
+        hoja = mate("MULTIPLY_ADD", mate("SINE", mate("ADD", mate("MULTIPLY", mate(
+            "SUBTRACT", mate("DIVIDE", s, PETALO_PASO), ang), float(FIBRA_HOJA)),
+            mate("MULTIPLY", ruido(pos, 5.0), 5.0))), 0.5, 0.5)
+        radial = ruido(vec(mate("MULTIPLY", k, FIBRAS), mate("MULTIPLY", s, 3.0), mate("MULTIPLY", z, 3.0)), 1.0)
+        fibra = mate("ADD", mate("MULTIPLY", hoja, mate("SUBTRACT", 1.0, espina)), mate("MULTIPLY", radial, espina))
         tono = mezcla(punta, PIEL_OSCURA, PIEL_CLARA)
-        tono = mezcla(mate("MULTIPLY_ADD", fibra, 0.9, 0.05, tope=True), negro, tono)
+        tono = mezcla(mate("MULTIPLY_ADD", fibra, 0.60, 0.40, tope=True), negro, tono)
+        # pliegues del faldon: lineas paralelas al contorno de la estrella, entre el caparazon y el filo
+        d = mate("MULTIPLY", mate("ABSOLUTE", a), 2.0)   # 0 eje de la espina, 1 valle
+        par = mate("MODULO", mate("ABSOLUTE", mate("FLOOR", mate("ADD", k, 0.5))), 2.0)
+        largo = mate("MULTIPLY_ADD", par, LARGO[1] - LARGO[0], LARGO[0])
+        rho = mate("MULTIPLY_ADD", mate("POWER", mate("SUBTRACT", 1.0, d), ESPINA_AFILADO),
+                   mate("SUBTRACT", largo, CUERPO), CUERPO)
+        t = mate("DIVIDE", s, rho)
+        pliegue = mate("MULTIPLY", mate("MULTIPLY_ADD", mate("SINE", mate("MULTIPLY", t, PLIEGUES)), 0.5, 0.5),
+                       mate("MULTIPLY", rampa(t, 0.55, 0.85), mate("SUBTRACT", 1.0, rampa(s, 0.50, 0.66))))
+        tono = mezcla(mate("MULTIPLY", pliegue, 0.65), tono, negro)
         # venas: una central por espina y ramas en espiga, las dos con un temblor organico
         temblor = mate("MULTIPLY", mate("SUBTRACT", ruido(pos, 6.0), 0.5), 0.07)
         dist = mate("ABSOLUTE", mate("ADD", lateral, temblor))
@@ -303,16 +350,32 @@ def _arbol(mat):
                                      mate("MULTIPLY", ruido(pos, 3.0), 1.6)))
         rama = mate("MULTIPLY", mate("LESS_THAN", espiga, 0.055),
                     mate("LESS_THAN", dist, mate("MULTIPLY", mate("SUBTRACT", 1.0, s), 0.20)))
-        vena = mate("MULTIPLY", mate("MAXIMUM", centro, rama), mate("GREATER_THAN", s, 0.40))
+        vena = mate("MULTIPLY", mate("MAXIMUM", centro, rama), mate("GREATER_THAN", s, 0.42))
+
+        def red(escala, grosor):
+            n = N.new("ShaderNodeTexVoronoi")
+            n.feature = "DISTANCE_TO_EDGE"
+            L.new(pos, n.inputs["Vector"])
+            n.inputs["Scale"].default_value = escala
+            return mate("LESS_THAN", n.outputs["Distance"], grosor)
+
+        # red fina dentro de la espina, solo de color. En el caparazon se probo una red gruesa de
+        # Voronoi y se leia como cristal roto (lineas rectas): fuera
+        red_fina = mate("MULTIPLY", red(RED * 2.6, 0.018), punta)
         chispa = mate("MULTIPLY", puntos(pos, CHISPAS, 0.11),
                       mate("GREATER_THAN", ruido(pos, 2.5), 0.36))
         chispa = mate("MULTIPLY", chispa, mate("SUBTRACT", 1.0, mate("MULTIPLY", punta, 0.7)))
         luz = mate("MAXIMUM", vena, chispa)
-        base = mezcla(mate("MULTIPLY", vena, 0.75), tono, VENA)
+        base = mezcla(mate("MULTIPLY", red_fina, 0.22), tono, PIEL_BORDE)
+        base = mezcla(mate("MULTIPLY", vena, 0.75), base, VENA)
         base = mezcla(chispa, base, LUZ)
-        emite = mezcla(luz, negro, mezcla(vena, LUZ, VENA))
-        rug = mate("MULTIPLY_ADD", punta, -0.20, 0.38)
-        altura = mate("ADD", mate("MULTIPLY", fibra, 0.35), mate("MULTIPLY", vena, 0.8))
+        base = mezcla(mate("MULTIPLY", filo, 0.85), base, PIEL_BORDE)
+        emite = mezcla(mate("MULTIPLY", punta, TRASLUZ), negro, PIEL_CLARA)
+        emite = mezcla(mate("MULTIPLY", mate("MULTIPLY", filo, espina), FILO_LUZ), emite, LUZ)
+        emite = mezcla(luz, emite, mezcla(vena, LUZ, VENA))
+        rug = mate("MULTIPLY_ADD", punta, -0.22, 0.38)
+        altura = mate("ADD", mate("ADD", mate("MULTIPLY", fibra, 0.35), mate("MULTIPLY", vena, 0.8)),
+                      mate("ADD", mate("MULTIPLY", pliegue, 0.9), mate("MULTIPLY", filo, 0.4)))
     elif mat.name == "Vientre":
         costilla = mate("MULTIPLY_ADD", mate("COSINE", mate("MULTIPLY", k, 2 * pi * 4.0)), 0.5, 0.5)
         tono = mezcla(rampa(s, 0.35, 0.85), VIENTRE_COLOR, [c * 0.8 for c in PIEL_CLARA])
@@ -337,6 +400,7 @@ def _arbol(mat):
         luna = mate("MULTIPLY", disco(0.050, -0.030, 0.090),
                     mate("SUBTRACT", 1.0, disco(0.030, -0.018, 0.092)))
         base = mezcla(luna, base, (0.85, 0.88, 1.0))
+
         emite = mezcla(mate("MAXIMUM", mate("MULTIPLY", luna, 0.8), mate("MULTIPLY", estrella, 0.9)),
                        negro, (0.70, 0.85, 1.0))
         rug = 0.05
@@ -503,6 +567,7 @@ def main():
     reporte = "triangulos %d\ncaja       X %.3f  Y %.3f  Z %.3f\n" % (tris, *caja)
     if not SIN_TEXTURA:
         texturizar(ob, salida)
+        me.attributes.remove(me.attributes["borde"])    # si sale como COLOR_0, Godot tine el albedo con el
         # el pivote va al centro de la caja (el giro del cliente es sobre el origen); se mueve
         # DESPUES de hornear, porque los materiales pintan por posicion
         centro = Vector([(max(v.co[i] for v in me.vertices) + min(v.co[i] for v in me.vertices)) / 2
