@@ -2,3 +2,5 @@ caras      7066
 ocultas    2074 (29.4 %)
 triangulos 9996
 mallas     5
+islas UV   963
+densidad   99 px por unidad (sin lo encogido)

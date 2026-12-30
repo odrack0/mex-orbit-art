@@ -831,7 +831,7 @@ def exportar_juego(salida):
         bpy.context.scene.collection.objects.link(ob)
         mallas.append(ob)
 
-    texturizar(mallas, salida, centro)
+    informe_uv = texturizar(mallas, salida, centro)
 
     # 4. marcadores: la boca de cada tobera (su punto mas trasero) y las bocas de disparo
     def marcador(nombre, pos, ancho):
@@ -852,7 +852,7 @@ def exportar_juego(salida):
         marcador(nombre, (lado * 0.36, y_de(-6), -0.50), 0.05)
 
     reporte = ("caras      %d\nocultas    %d (%.1f %%)\ntriangulos %d\nmallas     %d\n"
-               % (total, ocultas, 100.0 * ocultas / total, tris, len(grupos)))
+               % (total, ocultas, 100.0 * ocultas / total, tris, len(grupos))) + informe_uv + "\n"
     print(reporte)
     with open(os.path.join(salida, "reporte-juego.txt"), "w") as f:
         f.write(reporte)
@@ -868,8 +868,12 @@ def exportar_juego(salida):
 # ----------------------------------------------------------------- texturas y desgaste
 TEX_LADO = 1024         # el contrato del cliente (validar-modelo.py): mapas de 1024
 TEX_MUESTRAS = 24       # muestras de Cycles al hornear (el bisel y la oclusion son de rayos)
-TEX_MARGEN = 3          # px de sangrado alrededor de cada isla
-TEX_ISLA = 0.004        # separacion entre islas de UV (fraccion del atlas)
+TEX_MARGEN = 2          # px de sangrado alrededor de cada isla
+TEX_ISLA = float(os.environ.get("TEX_ISLA", 0.003))     # separacion entre islas de UV (fraccion del atlas)
+UV_ANGULO = float(os.environ.get("UV_ANGULO", 66.0))    # smart_project: hasta que angulo dos caras van en la misma isla
+UV_ESPEJO = os.environ.get("UV_ESPEJO", "1") == "1"      # la mitad izquierda reutiliza las UV de la derecha
+# materiales cuyas islas se encogen en el atlas (casi no se ven o son un color liso)
+UV_ENCOGER = {"Interior": float(os.environ.get("UV_INTERIOR", 0.35))}
 BISEL_HORNEADO = 0.025  # radio del bisel que se hornea al mapa de normales (unidades del modelo)
 FILO_ANCHO = 0.03       # hasta donde llega el desgaste desde una arista
 
@@ -1162,6 +1166,116 @@ def _nodos_desgaste(mat, centro, calca):
             "_emision": emision, "_bsdf": bsdf, "_salida": salida, "_imagen": imagen, "_links": L}
 
 
+def _islas(bm, uv):
+    from bpy_extras import bmesh_utils
+    return bmesh_utils.bmesh_linked_uv_islands(bm, uv)
+
+
+def _encoger_islas(mallas):
+    """Las islas de un material de UV_ENCOGER se reducen: ceden su sitio en el atlas a lo que se ve."""
+    for o in mallas:
+        nombres = [m.name for m in o.data.materials]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        uv = bm.loops.layers.uv.active
+        for isla in _islas(bm, uv):
+            k = max(UV_ENCOGER.get(nombres[f.material_index], 1.0) for f in isla)
+            if k >= 1.0:
+                continue
+            for f in isla:
+                for l in f.loops:
+                    l[uv].uv *= k
+        bm.to_mesh(o.data)
+        bm.free()
+
+
+def _emparejar_espejo(mallas, centro):
+    """Caras que pueden tomar las UV de otra identica: la mitad izquierda del cuerpo (su reflejo
+    en X) y las helices repetidas. Devuelve (objeto, cara, donante_objeto, cara_donante, mapa).
+
+    Quedan fuera, con UV propias: lo que cruza el plano de simetria, lo que no tiene pareja y la
+    zona del numero de casco (reflejado se leeria al reves).
+    """
+    from mathutils import kdtree
+    parejas = []
+
+    def casar(receptor, donante, mapa, filtro):
+        dm = donante.data
+        arbol = kdtree.KDTree(len(dm.polygons))
+        for q in dm.polygons:
+            arbol.insert(q.center, q.index)
+        arbol.balance()
+        for q in receptor.data.polygons:
+            if not filtro(q):
+                continue
+            co, idx, dist = arbol.find(mapa(q.center))
+            d = dm.polygons[idx]
+            if (dist > 1e-3 or idx == q.index and donante is receptor
+                    or len(d.vertices) != len(q.vertices) or d.material_index != q.material_index
+                    or abs(d.area - q.area) > 1e-4 * max(1.0, q.area)):
+                continue
+            parejas.append((receptor, q.index, donante, idx, mapa))
+
+    cuerpo = [o for o in mallas if not o.name.startswith("Helice")][0]
+    nombres = [m.name for m in cuerpo.data.materials]
+    cfg = MOTOR_GRANDE
+
+    def en_calca(q):        # la capota del motor grande, donde va el numero
+        if nombres[q.material_index] != "Pintura" or not CALCA_TEXTO:
+            return False
+        dx = abs(q.center.x + centro.x) - cfg["x"]
+        dz = q.center.z + centro.z - cfg["z"]
+        return (dx * dx + dz * dz) ** 0.5 < 1.3 * cfg["r"]
+
+    espejo = lambda c: Vector((-c.x - 2 * centro.x, c.y, c.z))
+    casar(cuerpo, cuerpo, espejo, lambda q: q.center.x + centro.x < -1e-3 and not en_calca(q))
+    helices = {o.name: o for o in mallas if o.name.startswith("Helice")}
+    for nombre, o in helices.items():
+        if nombre.endswith("_I") and nombre[:-2] + "_D" in helices:
+            casar(o, helices[nombre[:-2] + "_D"], lambda c: c, lambda q: True)
+    return parejas
+
+
+def _copiar_uv(parejas):
+    for o in {id(p[0]): p[0] for p in parejas}.values():
+        for q in o.data.polygons:
+            q.hide = False
+    sin = 0
+    for o, f, d, g, mapa in parejas:
+        me, dm = o.data, d.data
+        uv, duv = me.uv_layers.active.data, dm.uv_layers.active.data
+        q, dq = me.polygons[f], dm.polygons[g]
+        for li in q.loop_indices:
+            destino = mapa(me.vertices[me.loops[li].vertex_index].co)
+            mejor = min(dq.loop_indices,
+                        key=lambda lj: (dm.vertices[dm.loops[lj].vertex_index].co - destino).length)
+            if (dm.vertices[dm.loops[mejor].vertex_index].co - destino).length > 1e-3:
+                sin += 1
+            uv[li].uv = duv[mejor].uv
+    print("UV en espejo: %d caras toman las UV de su pareja (%d esquinas sin casar)" % (len(parejas), sin))
+    if sin:
+        raise RuntimeError("UV en espejo: %d esquinas sin pareja" % sin)
+
+
+def _medir_uv(mallas):
+    area, area3, islas = 0.0, 0.0, 0
+    for o in mallas:
+        nombres = [m.name for m in o.data.materials]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        uv = bm.loops.layers.uv.active
+        for f in bm.faces:
+            if UV_ENCOGER.get(nombres[f.material_index], 1.0) < 1.0:
+                continue            # la densidad se mide sobre lo que NO se encogio
+            q = [l[uv].uv for l in f.loops]
+            area += abs(sum(q[i].x * q[i - 1].y - q[i - 1].x * q[i].y for i in range(len(q)))) / 2
+            area3 += f.calc_area()
+        islas += len(_islas(bm, uv))
+        bm.free()
+    return "islas UV   %d\ndensidad   %.0f px por unidad (sin lo encogido)" % (
+        islas, TEX_LADO * (area / area3) ** 0.5)
+
+
 def texturizar(mallas, salida, centro):
     """UV de todas las mallas en UN atlas, cuatro mapas horneados y un solo material final."""
     sc = bpy.context.scene
@@ -1174,14 +1288,27 @@ def texturizar(mallas, salida, centro):
     for o in bpy.data.objects:
         o.select_set(o in mallas)
     bpy.context.view_layer.objects.active = mallas[0]
+    parejas = _emparejar_espejo(mallas, centro) if UV_ESPEJO else []
+    for _o, f, _d, _g, _m in parejas:
+        o_me = _o.data
+        o_me.polygons[f].hide = True          # lo oculto no se despliega ni se empaqueta
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=radians(66.0), island_margin=0.0)
-    # el empaquetado de smart_project deja el atlas a un tercio (medido: 34 % de ocupacion);
-    # se reempaqueta por la forma real de cada isla
-    bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, margin=TEX_ISLA, shape_method="CONCAVE")
+    bpy.ops.uv.smart_project(angle_limit=radians(UV_ANGULO), island_margin=0.0)
     bpy.ops.object.mode_set(mode="OBJECT")
+    _encoger_islas(mallas)
+    # el empaquetado de smart_project deja el atlas a un tercio; se reempaqueta por la forma
+    # real de cada isla, con giro libre
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", margin=TEX_ISLA, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    _copiar_uv(parejas)
+    informe = _medir_uv(mallas)
+    print(informe)
+    if os.environ.get("UV_SOLO") == "1":
+        sys.exit(0)
 
     # 2. materiales procedurales y horneado, pase por pase
     calca = _imagen_texto(CALCA_TEXTO) if CALCA_TEXTO else None
@@ -1255,6 +1382,7 @@ def texturizar(mallas, salida, centro):
             p.material_index = 0
         o.data.materials.clear()
         o.data.materials.append(final)
+    return informe
 
 
 main()

@@ -1218,7 +1218,7 @@ ventana (`GPU_fence_signal`); el script renderiza con Cycles en CPU (~12 s las c
 |---|---|---|
 | `TEX_LADO` | 1024 | lado de los mapas (el contrato del cliente) |
 | `TEX_MUESTRAS` | 24 | muestras de Cycles al hornear (bisel y oclusión son de rayos) |
-| `TEX_MARGEN` / `TEX_ISLA` | 3 px / 0,004 | sangrado y separación entre islas |
+| `TEX_MARGEN` / `TEX_ISLA` | 2 px / 0,003 | sangrado y separación entre islas |
 | `BISEL_HORNEADO` | 0,025 | radio del bisel que va al mapa de normales |
 | `FILO_ANCHO` | 0,03 | hasta dónde llega el desgaste desde una arista |
 | `DESGASTE` | tabla por material | color, metal y rugosidad; lo que asoma en el filo; cuánto se gasta; desconchones; mugre |
@@ -1263,7 +1263,7 @@ del punto en el modelo, antes del desgaste — así los filos gastados y la mugr
 | `FRANJA_PARES` | (12, 8) | pares amarillo/negro por vuelta: motor grande, motor chico |
 | `FRANJA_COLORES` | ámbar, negro | los dos colores |
 
-Límite medido: el atlas da unos 85 px por unidad, así que un número de 0,42 ocupa ~36 px de alto. **Un rótulo
+Límite al escribirlo (antes del atlas en espejo, ver más abajo): 55 px por unidad medidos — los «85» que se anotaron aquí eran una estimación mal hecha —, así que un número de 0,42 ocupaba ~23 px de alto. **Un rótulo
 pequeño (el nombre en el casco, texto de servicio) no se leería**; por eso no hay. Pide antes subir la
 ocupación de UV (0,44) o dar a esa pieza más sitio en el atlas.
 
@@ -1297,3 +1297,40 @@ Medido: mismos 9 996 tris, `validar-modelo.py` APTO; el desbalance del albedo su
 juntas oscurecen el color; el aviso salta en 0,22). **A tamaño de juego** las juntas se leen en los motores y
 el cepillado en la cabeza; **los tornillos miden ~4 px en el atlas y en vuelo no se distinguen** — son detalle
 para el zoom cercano. Sigue sin haber juntas ni tornillos fuera de los motores (cabeza, columna, brazos).
+
+### El atlas en espejo (29-dic-2026, noche)
+
+El atlas era el cuello de botella de todo el detalle fino. Medido con `_medir_uv` (área de UV contra área 3D):
+**55 px por unidad** y **950 islas**. La causa no era el empaquetado sino lo que se empaquetaba.
+
+| Variante | px por unidad |
+|---|---|
+| como estaba (66°, margen 0,004) | 55 |
+| margen 0,002 | 69 |
+| `smart_project` a 80° | 69 (no une nada) |
+| `smart_project` a 89° | 82, con 498 islas — pero estira las caras casi de canto: descartado |
+| **espejo**, margen 0,004 | 87 |
+| **espejo**, margen 0,003 | 95 |
+| **espejo**, margen 0,003, interiores al 35 % | **99** |
+
+Quedó la última: **×1,8 de nitidez lineal con los mismos 1024**. La ocupación de la norma pasa de 0,44 a 0,66
+(sigue en aviso: pide 0,75).
+
+- **Espejo** (`UV_ESPEJO`): cada cara de la mitad izquierda toma las UV de su reflejo en la derecha, y las
+  hélices `_I` las de su gemela `_D` (`_emparejar_espejo` casa caras por centro, lados, material y área;
+  `_copiar_uv` casa esquina a esquina y **falla** si alguna queda sin pareja). 2 345 de las ~5 000 caras
+  comparten sitio. Lo que cruza el plano de simetría o no tiene pareja conserva UV propias.
+- **La capota del motor grande queda fuera del espejo**: reflejado, el «07» se leería al revés.
+- **Interiores encogidos** (`UV_ENCOGER`): las islas del material `Interior` (el negro de dentro de los
+  motores) van al 35 % de su tamaño.
+- Empaquetado con giro libre (`rotate_method="ANY"`).
+
+Consecuencias: el desgaste es **simétrico** (los mismos desconchones a los dos lados) y las franjas de aviso
+del lado izquierdo salen reflejadas. El mapa de normales con UV reflejadas se comprobó en Godot (vista cenital
+y autotest): los dos lados se iluminan igual.
+
+Para probar variantes sin hornear: `UV_SOLO=1` sale tras medir, y `UV_ANGULO`, `TEX_ISLA`, `UV_INTERIOR` y
+`UV_ESPEJO` se pueden pasar por variable de entorno. La medida queda en `reporte-juego.txt`.
+
+No se hizo: coser a mano las caras de cada pieza para bajar de 950 islas (una caja son hoy hasta seis islas).
+Es lo que falta para llegar al 0,75 de la norma.
