@@ -1400,7 +1400,7 @@ sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de
 
 Medido (4.ª versión): 11 556 tris, caja 1,80 × 1,80 × 0,49 (las espinas en hoz ya no caen sobre los ejes), una
 pieza, `validar-modelo.py` **APTO**. En el cliente: `assets/npcs/erizo.glb`
-+ `data/npcs/erizo.json`, en el bestiario. **No está en `npc_catalog`.**
++ `data/npcs/erizo.json`, en el bestiario. En `npc_catalog` desde la migración `2026.12.29.5` (6 en el 1-1, números provisionales).
 
 Norma low-poly (`--type=npc_normal --screen-size 180`): **1 error**, triángulos nunca visibles 32,6 % (el cuerpo
 bajo los pétalos y el ojo, y los pétalos solapados), y aviso de triángulos (11 556 contra 2 000–4 000).
