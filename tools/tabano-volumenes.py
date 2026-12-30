@@ -877,13 +877,25 @@ FILO_ANCHO = 0.03       # hasta donde llega el desgaste desde una arista
 # cuanto se gasta el filo · desconchones (0..1) · mugre en los rincones (0..1)
 DESGASTE = {
     "Pintura":  ((0.30, 0.02, 0.035), 0.30, 0.45, (0.55, 0.53, 0.50), 1.0, 0.32, 1.0, 1.0, 0.50),
-    "Titanio":  ((0.42, 0.41, 0.40), 0.90, 0.42, (0.78, 0.77, 0.75), 1.0, 0.22, 0.7, 0.0, 0.60),
+    "Titanio":  ((0.35, 0.34, 0.33), 0.90, 0.42, (0.78, 0.77, 0.75), 1.0, 0.22, 0.7, 0.0, 0.60),
     "Grafito":  ((0.045, 0.045, 0.05), 0.60, 0.55, (0.24, 0.24, 0.25), 0.9, 0.35, 0.8, 0.0, 0.30),
     "Panel":    ((0.10, 0.10, 0.11), 0.70, 0.45, (0.36, 0.36, 0.37), 0.9, 0.30, 0.8, 0.0, 0.40),
     "Interior": ((0.01, 0.01, 0.012), 0.20, 0.80, (0.03, 0.03, 0.03), 0.2, 0.80, 0.2, 0.0, 0.0),
     "Emision":  ((0.0, 0.0, 0.0), 0.0, 0.50, (0.0, 0.0, 0.0), 0.0, 0.50, 0.0, 0.0, 0.0),
 }
 EMISION_COLORES = ((1.0, 0.16, 0.02), (1.0, 0.45, 0.12))    # del fondo de la lama a su nucleo
+
+
+# Detalle de superficie de la lamina de texturas: titanio cepillado con juntas de panel y
+# tornillos en los motores, y grano en la pintura. Va al color, a la rugosidad y al mapa de normales.
+CEPILLADO = 40.0                # vetas por unidad a lo largo de la nave (0 = titanio liso)
+CEPILLADO_FUERZA = 0.24         # cuanto mueven las vetas la rugosidad y el tono
+PANELES_MOTOR = ((8, 8), (6, 6))    # (paneles por vuelta, anillos a lo largo): motor grande, motor chico
+JUNTA = 0.022                   # ancho de la junta entre paneles (por debajo de ~0,012 no llega a un pixel)
+TORNILLO = 0.026                # radio del tornillo (0 = sin tornillos)
+GRANO = 42.0                    # escala del grano de la pintura (0 = pintura lisa)
+GRANO_FUERZA = 0.35             # relieve del grano en el mapa de normales
+RELIEVE = 0.012                 # profundidad de juntas y tornillos en el mapa de normales
 
 
 # Calcas: NO vienen de las laminas de concepto (no traen ninguna); son diseno propio.
@@ -1030,6 +1042,65 @@ def _nodos_desgaste(mat, centro, calca):
                 pintado = mezcla_color(dentro, pintado,
                                        mezcla_color(raya, rgba(FRANJA_COLORES[0]), rgba(FRANJA_COLORES[1])))
 
+    # DETALLE DE SUPERFICIE: sombra (oscurece el color), rug_mas (suma a la rugosidad), altura (relieve)
+    sombra, rug_mas, altura = 0.0, 0.0, 0.0
+    if mat.name == "Titanio":
+        if CEPILLADO > 0.0:
+            estirado = N.new("ShaderNodeCombineXYZ")
+            pon(estirado.inputs[0], mate("MULTIPLY", px, 2.0))
+            pon(estirado.inputs[1], mate("MULTIPLY", py, CEPILLADO))
+            pon(estirado.inputs[2], mate("MULTIPLY", pz, 2.0))
+            vetas = N.new("ShaderNodeTexNoise")
+            L.new(estirado.outputs[0], vetas.inputs["Vector"])
+            vetas.inputs["Scale"].default_value = 1.0
+            vetas.inputs["Detail"].default_value = 3.0
+            veta = mate("SUBTRACT", vetas.outputs[0], 0.5)
+            rug_mas = mate("MULTIPLY", veta, 2.0 * CEPILLADO_FUERZA)
+            sombra = mate("MULTIPLY", veta, CEPILLADO_FUERZA)
+        # juntas y tornillos: en el espacio (arco, largo) de cada motor; |x| dobla los dos lados
+        absx = mate("ABSOLUTE", mate("ADD", px, centro.x))
+        for cfg, (por_vuelta, anillos) in zip((MOTOR_GRANDE, MOTOR_CHICO), PANELES_MOTOR):
+            r, largo = cfg["r"], cfg["largo"]
+            yc = y_de(cfg["s"]) - centro.y
+            dx = mate("SUBTRACT", absx, cfg["x"])
+            dz = mate("SUBTRACT", pz, cfg["z"] - centro.z)
+            radio = mate("SQRT", mate("ADD", mate("MULTIPLY", dx, dx), mate("MULTIPLY", dz, dz)))
+            arco = mate("MULTIPLY", mate("ARCTAN2", dx, dz), r)
+            v = mate("SUBTRACT", py, yc - 0.5 * largo)
+            ancho, alto = 2 * pi * r / por_vuelta, largo / anillos      # paneles ENTEROS por vuelta
+            uv = N.new("ShaderNodeCombineXYZ")
+            pon(uv.inputs[0], arco)
+            pon(uv.inputs[1], v)
+            lad = N.new("ShaderNodeTexBrick")
+            lad.offset = 0.5
+            lad.inputs["Scale"].default_value = 1.0
+            lad.inputs["Mortar Size"].default_value = 0.5 * JUNTA
+            lad.inputs["Mortar Smooth"].default_value = 0.1
+            lad.inputs["Brick Width"].default_value = ancho
+            lad.inputs["Row Height"].default_value = alto
+            L.new(uv.outputs[0], lad.inputs["Vector"])
+            motor = mate("MULTIPLY", mate("LESS_THAN", radio, 1.2 * r),
+                         mate("LESS_THAN", mate("ABSOLUTE", mate("SUBTRACT", py, yc)), 0.52 * largo))
+            junta = mate("MULTIPLY", lad.outputs["Fac"], motor)
+            sombra = mate("ADD", sombra, mate("MULTIPLY", junta, 0.75))
+            altura = mate("SUBTRACT", altura, junta)
+            if TORNILLO > 0.0:
+                # un tornillo cada medio panel, pegado al borde de cada anillo
+                du = mate("MULTIPLY", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY", arco, 2.0 / ancho)), 0.5),
+                          0.5 * ancho)
+                dv = mate("MULTIPLY", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY", v, 1.0 / alto)), 0.17),
+                          alto)
+                dist = mate("SQRT", mate("ADD", mate("MULTIPLY", du, du), mate("MULTIPLY", dv, dv)))
+                tornillo = mate("MULTIPLY", mate("LESS_THAN", dist, TORNILLO), motor)
+                hueco = mate("MULTIPLY", mate("LESS_THAN", dist, 0.45 * TORNILLO), motor)
+                sombra = mate("ADD", sombra, mate("MULTIPLY_ADD", hueco, 0.45, mate("MULTIPLY", tornillo, 0.25)))
+                altura = mate("ADD", altura, mate("MULTIPLY_ADD", hueco, -1.2, mate("MULTIPLY", tornillo, 0.7)))
+    if mat.name == "Pintura" and GRANO > 0.0:
+        grano = mate("SUBTRACT", ruido(GRANO), 0.5)
+        sombra = mate("MULTIPLY", grano, 0.16)
+        rug_mas = mate("MULTIPLY", grano, 0.20)
+        altura = mate("MULTIPLY", grano, GRANO_FUERZA)
+
     # FILO: donde la normal redondeada del bisel se aparta de la normal de la cara
     geo = N.new("ShaderNodeNewGeometry")
     bisel = N.new("ShaderNodeBevel")
@@ -1057,9 +1128,11 @@ def _nodos_desgaste(mat, centro, calca):
     # mugre: oscurece los rincones y mancha a gran escala
     brillo = mate("MULTIPLY", mate("SUBTRACT", 1.0, mate("MULTIPLY", rincon, mugre)),
                   mate("MULTIPLY_ADD", grande, 0.30, 0.70), tope=True)
+    brillo = mate("MULTIPLY", brillo, mate("SUBTRACT", 1.0, sombra), tope=True)
     sucio = mezcla_color(brillo, (0.0, 0.0, 0.0, 1.0), pintado)
     rug_sucia = mate("ADD", mate("MULTIPLY_ADD", rincon, 0.25 * min(1.0, mugre * 2.0), rug),
                      mate("MULTIPLY_ADD", grande, 0.20, -0.10), tope=True)
+    rug_sucia = mate("ADD", rug_sucia, rug_mas, tope=True)
 
     combinar = N.new("ShaderNodeCombineColor")
     combinar.inputs[0].default_value = 1.0
@@ -1073,7 +1146,12 @@ def _nodos_desgaste(mat, centro, calca):
 
     emision = N.new("ShaderNodeEmission")
     bsdf = N.new("ShaderNodeBsdfPrincipled")
-    L.new(bisel_n.outputs[0], bsdf.inputs["Normal"])
+    relieve = N.new("ShaderNodeBump")
+    relieve.inputs["Strength"].default_value = 1.0
+    relieve.inputs["Distance"].default_value = RELIEVE
+    pon(relieve.inputs["Height"], altura)
+    L.new(bisel_n.outputs[0], relieve.inputs["Normal"])
+    L.new(relieve.outputs[0], bsdf.inputs["Normal"])
     salida = N.new("ShaderNodeOutputMaterial")
     imagen = N.new("ShaderNodeTexImage")
     N.active = imagen

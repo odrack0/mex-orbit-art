@@ -1266,3 +1266,34 @@ del punto en el modelo, antes del desgaste — así los filos gastados y la mugr
 Límite medido: el atlas da unos 85 px por unidad, así que un número de 0,42 ocupa ~36 px de alto. **Un rótulo
 pequeño (el nombre en el casco, texto de servicio) no se leería**; por eso no hay. Pide antes subir la
 ocupación de UV (0,44) o dar a esa pieza más sitio en el atlas.
+
+### Detalle de la lámina: titanio cepillado, juntas, tornillos y grano (29-dic-2026, noche)
+
+Lo que la lámina de texturas sí enseña y faltaba. Todo es procedural, dentro del material, y va a tres mapas
+a la vez: oscurece el color, mueve la rugosidad y entra como relieve al mapa de normales (nodo Bump encadenado
+tras el bisel).
+
+- **Cepillado** (todo el `Titanio`): un ruido estirado a lo largo de la nave, que da vetas transversales.
+- **Juntas de panel** (solo motores): una textura de ladrillo en el espacio (arco, largo) de cada motor, con
+  paneles **enteros** por vuelta para que cierre sin costura y filas alternadas, como en la lámina. `|x|`
+  dobla los dos lados, así que son dos texturas y no cuatro.
+- **Tornillos** (solo motores): uno cada medio panel, pegado al borde de cada anillo; cabeza en relieve y
+  hueco central hundido.
+- **Grano** (toda la `Pintura`): ruido fino en color, rugosidad y relieve.
+
+| Dial | Valor | Qué mueve |
+|---|---|---|
+| `CEPILLADO` / `CEPILLADO_FUERZA` | 40 / 0,24 | vetas por unidad y cuánto mueven tono y rugosidad (0 = liso) |
+| `PANELES_MOTOR` | (8, 8) · (6, 6) | paneles por vuelta y anillos a lo largo: motor grande, motor chico |
+| `JUNTA` | 0,022 | ancho de la junta |
+| `TORNILLO` | 0,026 | radio del tornillo (0 = sin tornillos) |
+| `GRANO` / `GRANO_FUERZA` | 42 / 0,35 | escala del grano y su relieve (0 = pintura lisa) |
+| `RELIEVE` | 0,012 | profundidad de juntas y tornillos en el mapa de normales |
+
+El titanio bajó de 0,42 a **0,35** de gris, hacia el gunmetal de la lámina. Con 0,14 de fuerza el cepillado no
+se veía en el render; a 0,24 sí.
+
+Medido: mismos 9 996 tris, `validar-modelo.py` APTO; el desbalance del albedo subió de 0,012 a 0,139 (las
+juntas oscurecen el color; el aviso salta en 0,22). **A tamaño de juego** las juntas se leen en los motores y
+el cepillado en la cabeza; **los tornillos miden ~4 px en el atlas y en vuelo no se distinguen** — son detalle
+para el zoom cercano. Sigue sin haber juntas ni tornillos fuera de los motores (cabeza, columna, brazos).
