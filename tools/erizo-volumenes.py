@@ -50,9 +50,9 @@ PETALOS = [
     (6, 0.205, 0.345, 118.0, 0.070, 0.060, 0.0),
     (8, 0.30, 0.42, 92.0, 0.070, 0.050, 20.0),
 ]
-PETALO_U, PETALO_V = 24, 4
-PETALO_FESTONES = 4         # arcos del borde de fuera; las puntas caen entre arco y arco (ala de murcielago)
-FESTON = 0.42               # cuanto muerde cada arco, en fraccion del medio ancho
+PETALO_U, PETALO_V = 30, 4
+PETALO_FESTONES = 3         # arcos del borde de fuera; las puntas caen entre arco y arco (ala de murcielago)
+FESTON = 0.50               # cuanto muerde cada arco, en fraccion del medio ancho
 PETALO_APOYO = 0.66         # radio hasta donde llega la cupula en la que apoyan los petalos
 
 
@@ -233,7 +233,7 @@ VIENTRE_COLOR = (0.035, 0.17, 0.19)
 OJO_COLOR = (0.010, 0.010, 0.065)
 OJO_NEBULOSA = (0.09, 0.03, 0.17)
 VENAS_RAMAS = 9.0           # ramas por unidad a lo largo de la espina
-VENA_ANCHO = 0.008          # medio ancho de la vena central donde nace
+VENA_ANCHO = 0.0055          # medio ancho de la vena central donde nace
 CHISPAS = 24.0              # densidad de los puntos de luz del caparazon
 PIEL_BORDE = (0.70, 0.97, 0.90)         # el canto palido de petalos y espinas
 TRASLUZ = 0.05              # luz propia de la espina: finge la translucidez (el cliente no la tiene)
@@ -241,6 +241,8 @@ FILO_LUZ = 0.30             # cuanto emite el filo de la espina
 FIBRA_HOJA = 26             # fibras que recorren el caparazon en espiral (entero: cierra la vuelta sin costura)
 PETALO_PASO = 0.085         # radio que gana la espiral por radian: el de los petalos (r1-r0)/barrido
 PLIEGUES = 55.0             # pliegues del faldon entre espinas, paralelos al contorno
+RED_CAPARAZON = 5.0         # celdas de las venas del caparazon
+RED_TORCIDO = 0.22          # cuanto las deforma el ruido (0 = rectas, cristal roto)
 RED = 7.0                   # celdas de la red fina de la espina (x2,6)
 FIBRAS = 30.0               # vetas del caparazon por sector
 
@@ -318,7 +320,7 @@ def _arbol(mat):
     if mat.name == "Piel":
         atr = N.new("ShaderNodeAttribute")
         atr.attribute_name = "borde"
-        filo = mate("POWER", atr.outputs["Fac"], 6.0)
+        filo = mate("POWER", atr.outputs["Fac"], 8.0)
         punta = rampa(s, 0.40, 0.70)
         espina = rampa(s, 0.44, 0.54)                   # 0 caparazon, 1 espina
         # fibras: en espiral por el caparazon (a lo largo de cada petalo) y a lo largo de la espina
@@ -348,9 +350,37 @@ def _arbol(mat):
         espiga = mate("FRACT", mate("ADD", mate("SUBTRACT", mate("MULTIPLY", s, VENAS_RAMAS),
                                                  mate("MULTIPLY", dist, 1.6 * VENAS_RAMAS)),
                                      mate("MULTIPLY", ruido(pos, 3.0), 1.6)))
-        rama = mate("MULTIPLY", mate("LESS_THAN", espiga, 0.055),
+        rama = mate("MULTIPLY", mate("LESS_THAN", espiga, 0.038),
                     mate("LESS_THAN", dist, mate("MULTIPLY", mate("SUBTRACT", 1.0, s), 0.20)))
-        vena = mate("MULTIPLY", mate("MAXIMUM", centro, rama), mate("GREATER_THAN", s, 0.42))
+        # ramillas: una segunda espiga mas tupida, mas corta y con otra inclinacion
+        espiga2 = mate("FRACT", mate("ADD", mate("SUBTRACT", mate("MULTIPLY", s, VENAS_RAMAS * 2.3),
+                                                  mate("MULTIPLY", dist, 0.7 * VENAS_RAMAS)),
+                                      mate("MULTIPLY", ruido(pos, 4.5), 2.4)))
+        ramilla = mate("MULTIPLY", mate("LESS_THAN", espiga2, 0.05),
+                       mate("LESS_THAN", dist, mate("MULTIPLY", mate("SUBTRACT", 1.0, s), 0.11)))
+        vena = mate("MULTIPLY", mate("MAXIMUM", mate("MAXIMUM", centro, rama), ramilla),
+                    mate("GREATER_THAN", s, 0.42))
+        # venas del caparazon: celdas de Voronoi con la entrada DEFORMADA por ruido (rectas se leian
+        # como cristal roto) y a trozos
+        torcido = N.new("ShaderNodeVectorMath")
+        torcido.operation = "ADD"
+        ncol = N.new("ShaderNodeTexNoise")
+        L.new(pos, ncol.inputs["Vector"])
+        ncol.inputs["Scale"].default_value = 3.5
+        escala = N.new("ShaderNodeVectorMath")
+        escala.operation = "SCALE"
+        L.new(ncol.outputs["Color"], escala.inputs[0])
+        escala.inputs["Scale"].default_value = RED_TORCIDO
+        L.new(pos, torcido.inputs[0])
+        L.new(escala.outputs[0], torcido.inputs[1])
+        celdas = N.new("ShaderNodeTexVoronoi")
+        celdas.feature = "DISTANCE_TO_EDGE"
+        L.new(torcido.outputs[0], celdas.inputs["Vector"])
+        celdas.inputs["Scale"].default_value = RED_CAPARAZON
+        vena_capa = mate("MULTIPLY", mate("MULTIPLY", mate("LESS_THAN", celdas.outputs["Distance"], 0.012),
+                                          mate("GREATER_THAN", ruido(pos, 2.2), 0.56)),
+                         mate("SUBTRACT", 1.0, espina))
+        vena = mate("MAXIMUM", vena, vena_capa)
 
         def red(escala, grosor):
             n = N.new("ShaderNodeTexVoronoi")
@@ -369,7 +399,7 @@ def _arbol(mat):
         base = mezcla(mate("MULTIPLY", red_fina, 0.22), tono, PIEL_BORDE)
         base = mezcla(mate("MULTIPLY", vena, 0.75), base, VENA)
         base = mezcla(chispa, base, LUZ)
-        base = mezcla(mate("MULTIPLY", filo, 0.85), base, PIEL_BORDE)
+        base = mezcla(mate("MULTIPLY", filo, mate("MULTIPLY_ADD", espina, 0.20, 0.65)), base, PIEL_BORDE)
         emite = mezcla(mate("MULTIPLY", punta, TRASLUZ), negro, PIEL_CLARA)
         emite = mezcla(mate("MULTIPLY", mate("MULTIPLY", filo, espina), FILO_LUZ), emite, LUZ)
         emite = mezcla(luz, emite, mezcla(vena, LUZ, VENA))
