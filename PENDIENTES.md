@@ -1,0 +1,38 @@
+# Pendientes de arte
+
+Lista viva de lo que queda por hacer en los assets. Se anota aquí cuando algo se deja para después, y se
+tacha (o se borra) cuando se cierra. Los diales y las medidas de cada asset siguen en el [README](README.md);
+esto es solo la cola de trabajo.
+
+Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
+
+## NPCs por código
+
+### Falce-09
+
+- [ ] **Abrir las patas.** Con las placas anchas de la 2.ª versión casi no se ven desde arriba: solo asoman a
+  los lados de la cabeza. En la lámina son media silueta. Dial: las curvas de `PATAS` en `tools/falce-volumenes.py`.
+- [ ] **Reducir la geometría tapada.** La norma low-poly marca 1 error: 15,6 % de triángulos nunca visibles
+  (las placas montadas unas sobre otras). También avisa de triángulos: 7 252 contra 2 000–4 000.
+- [ ] **Decidir si es agresivo.** Está dado de alta como no agresivo (migración `2026.12.30.1`), igual que el
+  Tábano y el Erizo, porque el 1-1 es el mapa de entrada. Por concepto es un depredador.
+- [ ] **Verlo vivo en el 1-1.** El autotest pasa, pero caza Tábanos: falta confirmar en el juego que los 4 Falces
+  aparecen, se mueven y se dejan matar.
+
+### Erizo-08
+
+- [ ] **Estrechar el resplandor de las venas.** Con el pulso encendido el halo cubre casi toda la espina y la
+  aclara, aunque el tono base ya es oscuro. Diales: `VENA_HALO`, `RAMA_HALO`, `HALO_LUZ` en `tools/erizo-volumenes.py`.
+- [ ] **Reducir la geometría tapada.** La norma low-poly marca 1 error: 32,6 % de triángulos nunca visibles (el
+  cuerpo bajo los pétalos y el ojo). Medido en la 3.ª versión, sin repetir después. Triángulos: 11 556 contra 2 000–4 000.
+- [ ] **Verlo vivo en el 1-1.** Igual que el Falce: falta confirmar en el juego los 6 Erizos.
+
+### Tábano-07
+
+- [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda
+  por decidir si se queda ahí.
+
+### Los tres
+
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo y Falce son provisionales, puestos por escalera de
+  tiempo en matarlos (35 / 40 / 45 s con el ION-1). Falta ajustarlos jugando.
