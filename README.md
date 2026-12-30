@@ -1597,6 +1597,6 @@ escribir `fu`/`fv` (ancho del lomo y avance) para poder pintar el reborde. A tam
 y el marco de los módulos; las juntas transversales, de 0,016, casi no llegan.
 
 Medido (2.ª y 3.ª versión, misma malla): 1 124 tris, caja 0,99 × 2,01 × 0,30, una pieza, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,030). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
+`assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,030). En
+`npc_catalog` desde la migración `2026.12.30.3` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
 9,0 % (las bases de los bloques, hundidas en el casco); queda por debajo del rango de triángulos (2 000–4 000).

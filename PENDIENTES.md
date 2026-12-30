@@ -49,7 +49,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **El lima amarillea en el pico del pulso.** Menos que antes, pero el canal y las toberas aún tiran a
   amarillo. Dial: `LUZ` en `tools/tenaza-volumenes.py`, o bajar `max_intensity` en la ficha del cliente.
 - [ ] **Error de la norma low-poly.** 9,0 % de triángulos nunca visibles (bases de los bloques dentro del casco).
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.30.3`, 3 en el 1-1); falta confirmarlo en el juego.
 
 ### Tábano-07
 
@@ -58,8 +58,8 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce y Bastión son provisionales, puestos por escalera
-  de tiempo en matarlos (35 / 40 / 45 / 50 s con el ION-1). Falta ajustarlos jugando.
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión y Tenaza son provisionales, puestos por escalera
+  de tiempo en matarlos (35 / 40 / 45 / 50 / 55 s con el ION-1). Falta ajustarlos jugando.
 - [ ] **`dev-run.ps1` se cuelga cuando tiene que arrancar el game server.** El server hereda la salida del
   script y la orden que lo lanzó no vuelve nunca, aunque el autotest termine bien. Pasa con tubería y con
   redirección a archivo. Vive en `mex-orbit-client/tools/dev-run.ps1`.
