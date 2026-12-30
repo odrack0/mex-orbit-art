@@ -1143,3 +1143,61 @@ alrededor de cada luz. `APAGAR` oscurece ahora el máximo de las dos máscaras, 
 
 Receta para un pulido de Tripo: `TUMBAR=0 UMBRAL=0.25 LIMPIAR=3 PLANO=1`. Las especies de Meshy
 anteriores no se tocan hasta que se rehagan: su emisiva con color del albedo también valía.
+
+## Nave modelada por código: el Tábano-07 (29-dic-2026)
+
+Una nave **dura, simétrica y repetida** no se genera en Meshy: se construye por piezas con un script
+de Blender. El Tábano-07 salió así de tres láminas de concepto (`source/3d-models/procedural/tabano-07/concepto/`):
+un motor sirve para los cuatro, las hélices quedan separadas con el origen en su eje y **la emisión
+es un material**, no un color que hay que adivinar en el albedo.
+
+```bash
+# master de detalle (biseles): renders/, tabano-07-volumenes.glb y .blend
+blender --background --factory-startup --python tools/tabano-volumenes.py -- source/3d-models/procedural/tabano-07
+
+# asset de juego: tabano-07-juego.glb, renders-juego/ y reporte-juego.txt
+JUEGO=1 blender --background --factory-startup --python tools/tabano-volumenes.py -- source/3d-models/procedural/tabano-07
+```
+
+Las medidas salen de la vista superior de la lámina de geometría (100 px = 1 unidad, `s` = píxeles
+desde el morro). Dos decisiones se apartan de las láminas a propósito: el **casco es más bajo** que
+la vista lateral (manda el concepto en tres cuartos) y los **brazos van del casco a cada motor**
+(como el concepto, no como la vista superior). El tamaño de los motores sigue la lámina de
+geometría; el concepto los pinta más grandes y está por dictaminar.
+
+| dial | valor | qué mueve |
+|---|---|---|
+| `CASCO` | 10 estaciones | perfil del casco: medio ancho, techo y panza por `s` |
+| `CASCO_LADOS` | 12 | la sección es un polígono (techo y costados planos) |
+| `CABEZA` | 4 estaciones × 4 puntos | la cabeza facetada |
+| `MOTOR_GRANDE` / `MOTOR_CHICO` | r 0,60 / 0,35 | posición, radio y largo de los motores |
+| `PLACA_*` | ancho 40°, grosor 0,045 | las hojas rojas del lomo, sus cortes y el escalón |
+| `PANELES_CASCO` | 5 | paneles del costado; dejan libres los huecos de los brazos |
+| `ALETA_*` | punta en x 0,80, z 0,98 | las aletas de cola |
+| `BISEL` / `BISEL_ANGULO` | 0,012 / 40° | bisel del master (no entra al juego) |
+| `JUEGO_DIRECCIONES` | 96 | direcciones de la prueba de cara oculta |
+
+**Lo que hace `JUEGO=1`, y por qué:**
+
+- **Sin biseles.** A tamaño de juego miden menos de un píxel; la auditoría los contaba como
+  geometría que no se ve (71,8 % del master).
+- **Una malla por material.** El cliente solo trata la superficie 0 de cada `MeshInstance3D`
+  (`AssetDefs.materials_3d`): con varias superficies en una malla, la emisión no pulsaría.
+- **Fuera las caras que no se ven desde ninguna dirección** (lo enterrado bajo otra pieza): 29,4 %
+  de las caras. Un choque del rayo con la **propia** cara no cuenta — en un quad alabeado el centro
+  cae bajo la diagonal con que el árbol lo triangula, y la aleta salía sin tapas.
+- **Pivote en el centro de la caja** y marcadores `tobera_1..4` / `canon_izq`/`canon_der`.
+- Motores de 24 lados (32 en el master): la norma pide ≤ 24.
+
+Medido: 9 996 triángulos (24 092 el master), `validar-modelo.py` APTO, y en
+`asset-audit/validate_asset.py --type=player_ship --screen-size 170` densidad 205 tris / 1 000 px².
+Quedan cuatro errores de la norma: caras duplicadas (104) y aristas no-manifold (120) son de la
+auditoría, que apila las cuatro hélices en el origen porque no aplica la posición de los nodos; las
+10 piezas de grosor cero son las lamas de luz, que sin su cara oculta quedan en lámina; y 7,7 % de
+triángulos «nunca visibles» (tope 5 %) está sin resolver — la auditoría mira desde 18 direcciones.
+
+**Trampas:** EEVEE en `--background` se cae al crear el contexto de GPU desde una herramienta sin
+ventana (`GPU_fence_signal`); el script renderiza con Cycles en CPU (~12 s las cinco vistas). Y
+`bm.verts.index_update()` después de soldar, antes de fiarse de un índice.
+
+Sin texturas ni desgaste todavía: los materiales son colores planos.

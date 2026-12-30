@@ -1,0 +1,860 @@
+"""Tabano-07: modelo de VOLUMENES (blockout) por piezas, construido por codigo.
+
+Uso:
+    blender --background --factory-startup --python tools/tabano-volumenes.py -- <carpeta_salida>
+
+Produce en <carpeta_salida>:
+    tabano-07-volumenes.blend   escena con las piezas separadas
+    tabano-07-volumenes.glb     exportacion (solo las piezas)
+    renders/*.png               tres-cuartos, superior, lateral, frontal, posterior + ortos.png
+    reporte.txt                 medidas y conteo de triangulos
+
+Fuente: las tres laminas de source/3d-models/procedural/tabano-07/concepto/.
+Las medidas salen de la vista SUPERIOR de la lamina de geometria: 100 px = 1 unidad,
+`s` = pixeles desde la punta del morro hacia la cola. Las otras vistas se reescalan a esa
+(la lateral esta dibujada a 1,075x y la frontal a 1,42x).
+
+Ejes (contrato de normalize-model.py): morro hacia +Y, alto en Z, simetria en X.
+Z = 0 es el eje de los motores grandes.
+
+Los brazos siguen el CONCEPTO (del casco a cada motor), no la vista superior de la lamina
+de geometria (que une el motor chico con el grande).
+"""
+import bpy
+import bmesh
+import math
+import os
+import sys
+from math import cos, pi, radians, sin
+from mathutils import Matrix, Vector
+
+# ----------------------------------------------------------------- diales
+S_CENTRO = 320.0        # el `s` que cae en Y = 0
+
+# casco: (s, medio ancho, techo z, panza z)
+CASCO = [
+    (0,   0.26, -0.28, -0.60),
+    (30,  0.40, -0.08, -0.72),
+    (80,  0.55,  0.22, -0.66),
+    (150, 0.70,  0.44, -0.58),
+    (230, 0.80,  0.54, -0.50),
+    (320, 0.80,  0.52, -0.42),
+    (400, 0.68,  0.44, -0.28),
+    (500, 0.42,  0.38, -0.06),
+    (560, 0.22,  0.36,  0.08),
+    (600, 0.12,  0.34,  0.16),
+]
+# El casco es mas BAJO que la lamina lateral (1,04 de alto contra 1,28): manda el concepto
+# en tres cuartos, a pedido del usuario (29-dic-2026).
+CASCO_EXP = 3.0         # superelipse de la seccion: 2 = elipse, mas = mas cuadrada
+CASCO_ESTACIONES = 44
+CASCO_LADOS = 12        # la seccion es un POLIGONO de 12 lados (techo y costados planos)
+
+# cabeza facetada: estaciones de 4 puntos por lado (s, x, z), del techo al menton.
+# Tramos: hombro y mejilla de titanio; techo, quijada y panza de grafito.
+CABEZA = [
+    [(6, 0.16, -0.24), (0, 0.33, -0.33), (-6, 0.36, -0.52), (-2, 0.20, -0.68)],
+    [(30, 0.22, -0.02), (30, 0.47, -0.14), (30, 0.50, -0.50), (30, 0.28, -0.80)],
+    [(75, 0.26, 0.26), (75, 0.60, 0.10), (75, 0.63, -0.40), (75, 0.34, -0.76)],
+    [(114, 0.26, 0.42), (114, 0.70, 0.22), (114, 0.72, -0.36), (114, 0.38, -0.70)],
+]
+
+# motores: (nombre, x, s del centro, z, radio, largo)
+MOTOR_GRANDE = dict(x=1.48, s=432, z=0.0, r=0.60, largo=2.00)
+MOTOR_CHICO = dict(x=0.90, s=132, z=-0.95, r=0.35, largo=1.28)
+MOTOR_LADOS = 24 if os.environ.get("JUEGO") == "1" else 32    # la norma pide <= 24 en el juego
+
+# placas rojas del lomo: hoja fina con un escalon encima
+PLACA_S = (100, 530)
+PLACA_T_INTERIOR = 20.0     # grados desde el techo: donde empieza (deja ver grafito junto a la columna)
+PLACA_T_ANCHO = 40.0        # cuanto baja por el costado en su punto mas ancho
+PLACA_GROSOR = 0.045
+PLACA_ESCALON = 0.035       # la segunda capa, mas corta y estrecha
+PLACA_CORTES = (100, 238, 394, 530)     # donde se parte la hoja (lineas de panel)
+PLACA_HUECO = 4.0                       # ancho del corte, en px de lamina
+
+# paneles del casco: (s0, s1, t0, t1). Dejan libres s 310-335 y 400-420 (brazos del motor grande)
+PANELES_CASCO = [
+    (128, 208, 77, 103), (335, 400, 77, 103), (425, 490, 77, 103),
+    (150, 300, 108, 132), (312, 420, 108, 132),
+]
+
+# columna
+COLUMNA_S = (120, 588)
+COLUMNA_PASO = 34
+COLUMNA_HUECO = 5
+COLUMNA_MEDIO_ANCHO = 0.13
+COLUMNA_ALTO = 0.10
+
+# aletas de cola (los cuernos): raiz y punta
+ALETA_RAIZ_S = (505, 596)
+ALETA_PUNTA_S = (622, 668)
+ALETA_PUNTA_X = 0.80
+ALETA_PUNTA_Z = 0.98
+ALETA_GROSOR = 0.07
+
+# ----------------------------------------------------------------- materiales
+def material(nombre, color, metal, rugoso, emision=0.0):
+    m = bpy.data.materials.new(nombre)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1.0)
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Roughness"].default_value = rugoso
+    if emision > 0.0:
+        b.inputs["Emission Color"].default_value = (*color, 1.0)
+        b.inputs["Emission Strength"].default_value = emision
+    return m
+
+
+MATS = {}
+
+
+def crear_materiales():
+    MATS["grafito"] = material("Grafito", (0.045, 0.045, 0.05), 0.6, 0.55)
+    MATS["titanio"] = material("Titanio", (0.42, 0.41, 0.40), 0.9, 0.42)
+    MATS["pintura"] = material("Pintura", (0.30, 0.02, 0.035), 0.3, 0.45)
+    MATS["emision"] = material("Emision", (1.0, 0.22, 0.04), 0.0, 0.5, emision=6.0)
+    MATS["interior"] = material("Interior", (0.01, 0.01, 0.012), 0.2, 0.8)
+    MATS["panel"] = material("Panel", (0.10, 0.10, 0.11), 0.7, 0.45)
+
+
+# ----------------------------------------------------------------- utiles de malla
+JUEGO = os.environ.get("JUEGO") == "1"     # JUEGO=1: exporta el asset del cliente (ver exportar_juego)
+JUEGO_DIRECCIONES = 96      # direcciones de la prueba de "cara que no se ve desde ningun lado"
+BISEL = 0.012           # ancho del bisel de las piezas duras (modificador, se aplica al exportar)
+BISEL_ANGULO = 40.0     # solo se biselan las aristas mas cerradas que esto
+
+
+def objeto(nombre, verts, caras, mats, mat_caras=None, origen=(0, 0, 0), bisel=0.0, suave=False):
+    """mats: lista de nombres; mat_caras: indice de material por cara (o None = 0).
+    bisel: ancho del modificador Bevel (0 = sin bisel). suave: sombreado liso salvo en los filos."""
+    me = bpy.data.meshes.new(nombre)
+    me.from_pydata([tuple(v) for v in verts], [], caras)
+    for n in mats:
+        me.materials.append(MATS[n])
+    if mat_caras:
+        for p, i in zip(me.polygons, mat_caras):
+            p.material_index = i
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    if suave:
+        for p in me.polygons:
+            p.use_smooth = True
+        me.set_sharp_from_angle(angle=radians(35.0))
+    ob = bpy.data.objects.new(nombre, me)
+    ob.location = origen
+    bpy.context.scene.collection.objects.link(ob)
+    if bisel > 0.0 and not JUEGO:
+        mod = ob.modifiers.new("Bisel", "BEVEL")
+        mod.width = bisel
+        mod.segments = 1
+        mod.limit_method = "ANGLE"
+        mod.angle_limit = radians(BISEL_ANGULO)
+    return ob
+
+
+def parche_cilindro(r0, r1, a0, a1, y0, y1, na=8, ny=2):
+    """Solido sobre un cilindro de eje Y: de radio r0 a r1, angulos en grados (0 = arriba)."""
+    g_f, g_d = [], []
+    for i in range(ny):
+        y = y0 + (y1 - y0) * i / (ny - 1)
+        ff, fd = [], []
+        for j in range(na):
+            a = radians(a0 + (a1 - a0) * j / (na - 1))
+            ff.append((r1 * sin(a), y, r1 * cos(a)))
+            fd.append((r0 * sin(a), y, r0 * cos(a)))
+        g_f.append(ff)
+        g_d.append(fd)
+    return solido_de_grillas(g_f, g_d)
+
+
+def unir(solidos):
+    """Varios (verts, caras) -> uno solo."""
+    verts, caras = [], []
+    for v, c in solidos:
+        base = len(verts)
+        verts += list(v)
+        caras += [tuple(base + q for q in f) for f in c]
+    return verts, caras
+
+
+def solido_de_grillas(fuera, dentro):
+    """Dos grillas ns x nt (listas de filas de puntos) -> solido cerrado."""
+    ns, nt = len(fuera), len(fuera[0])
+    verts = [p for fila in fuera for p in fila] + [p for fila in dentro for p in fila]
+    o = lambda i, j: i * nt + j
+    d = lambda i, j: ns * nt + i * nt + j
+    caras = []
+    for i in range(ns - 1):
+        for j in range(nt - 1):
+            caras.append((o(i, j), o(i + 1, j), o(i + 1, j + 1), o(i, j + 1)))
+            caras.append((d(i, j), d(i, j + 1), d(i + 1, j + 1), d(i + 1, j)))
+    for i in range(ns - 1):
+        caras.append((o(i, 0), d(i, 0), d(i + 1, 0), o(i + 1, 0)))
+        caras.append((o(i, nt - 1), o(i + 1, nt - 1), d(i + 1, nt - 1), d(i, nt - 1)))
+    for j in range(nt - 1):
+        caras.append((o(0, j), o(0, j + 1), d(0, j + 1), d(0, j)))
+        caras.append((o(ns - 1, j), d(ns - 1, j), d(ns - 1, j + 1), o(ns - 1, j + 1)))
+    return verts, caras
+
+
+def marco(direccion, arriba=Vector((0, 0, 1))):
+    d = direccion.normalized()
+    lado = d.cross(arriba)
+    if lado.length < 1e-4:
+        lado = d.cross(Vector((1, 0, 0)))
+    lado.normalize()
+    return d, lado, lado.cross(d).normalized()
+
+
+def barra(nombre, p0, p1, ancho, alto, mat="grafito"):
+    p0, p1 = Vector(p0), Vector(p1)
+    d, lado, arriba = marco(p1 - p0)
+    verts = []
+    for p in (p0, p1):
+        for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            verts.append(p + lado * (sx * ancho / 2) + arriba * (sz * alto / 2))
+    caras = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    return objeto(nombre, verts, caras, [mat], bisel=BISEL)
+
+
+def cilindro(nombre, centro, eje, radio, largo, mat="titanio", lados=16):
+    centro = Vector(centro)
+    d, u, v = marco(Vector(eje))
+    verts = []
+    for signo in (-1, 1):
+        for k in range(lados):
+            a = 2 * pi * k / lados
+            verts.append(centro + d * (signo * largo / 2) + (u * cos(a) + v * sin(a)) * radio)
+    caras = [tuple(range(lados)), tuple(range(2 * lados - 1, lados - 1, -1))]
+    for k in range(lados):
+        k2 = (k + 1) % lados
+        caras.append((k, k2, lados + k2, lados + k))
+    return objeto(nombre, verts, caras, [mat], bisel=min(BISEL, radio * 0.2), suave=True)
+
+
+def caja(nombre, centro, dims, mat, bisel=0.0):
+    cx, cy, cz = centro
+    dx, dy, dz = (d / 2 for d in dims)
+    verts = [(cx + sx * dx, cy + sy * dy, cz + sz * dz)
+             for sz in (-1, 1) for sy in (-1, 1) for sx in (-1, 1)]
+    caras = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return objeto(nombre, verts, caras, [mat], bisel=bisel)
+
+
+# ----------------------------------------------------------------- casco
+def interp(col, s):
+    """Hermite cubico (tangentes de Catmull-Rom) sobre la columna `col` de CASCO."""
+    ks = [k[0] for k in CASCO]
+    vs = [k[col] for k in CASCO]
+    s = min(max(s, ks[0]), ks[-1])
+    i = max(j for j in range(len(ks) - 1) if ks[j] <= s)
+
+    def pend(j):
+        a, b = max(j - 1, 0), min(j + 1, len(ks) - 1)
+        return (vs[b] - vs[a]) / (ks[b] - ks[a])
+
+    h = ks[i + 1] - ks[i]
+    t = (s - ks[i]) / h
+    t2, t3 = t * t, t * t * t
+    return ((2 * t3 - 3 * t2 + 1) * vs[i] + (t3 - 2 * t2 + t) * h * pend(i)
+            + (-2 * t3 + 3 * t2) * vs[i + 1] + (t3 - t2) * h * pend(i + 1))
+
+
+def y_de(s):
+    return (S_CENTRO - s) / 100.0
+
+
+def casco_pt(s, t_grados, fuera=0.0, lado=1):
+    """Punto de la piel del casco. t = 0 en el techo, 90 en el costado, 180 en la panza."""
+    hw, techo, panza = interp(1, s), interp(2, s), interp(3, s)
+    zc, hh = (techo + panza) / 2, (techo - panza) / 2
+    e = 2.0 / CASCO_EXP
+
+    def esquina(tg):
+        t = radians(tg)
+        return (hw * math.copysign(abs(sin(t)) ** e, sin(t)),
+                hh * math.copysign(abs(cos(t)) ** e, cos(t)))
+
+    # la piel es el poligono que une las esquinas (media faceta desfasadas: el techo es plano)
+    paso = 360.0 / CASCO_LADOS
+    k = math.floor((t_grados - paso / 2) / paso)
+    ta = paso / 2 + paso * k
+    f = (t_grados - ta) / paso
+    (xa, za), (xb, zb) = esquina(ta), esquina(ta + paso)
+    x, z = xa + (xb - xa) * f, za + (zb - za) * f
+    n = Vector((-(zb - za), 0, xb - xa))        # normal de la faceta, hacia fuera
+    if n.length > 1e-6:
+        n.normalize()
+    return Vector((lado * (x + n.x * fuera), y_de(s), zc + z + n.z * fuera))
+
+
+def construir_casco():
+    verts, caras = [], []
+    ns, nt = CASCO_ESTACIONES, CASCO_LADOS
+    s0, s1 = CASCO[0][0], CASCO[-1][0]
+    for i in range(ns):
+        s = s0 + (s1 - s0) * i / (ns - 1)
+        for j in range(nt):
+            verts.append(casco_pt(s, 360.0 * (j + 0.5) / nt))
+    for i in range(ns - 1):
+        for j in range(nt):
+            j2 = (j + 1) % nt
+            caras.append((i * nt + j, i * nt + j2, (i + 1) * nt + j2, (i + 1) * nt + j))
+    caras.append(tuple(range(nt)))
+    caras.append(tuple(range((ns - 1) * nt, ns * nt)))
+    return objeto("Casco", verts, caras, ["grafito"])
+
+
+def parche(nombre, s0, s1, t0, t1, fuera, grosor, mat, lado=1, ns=14, nt=8, hundido=0.03,
+           bisel=0.0):
+    """Placa pegada a la piel del casco. t0 y t1 pueden ser funciones de s."""
+    f0 = t0 if callable(t0) else (lambda s: t0)
+    f1 = t1 if callable(t1) else (lambda s: t1)
+    g_fuera, g_dentro = [], []
+    for i in range(ns):
+        s = s0 + (s1 - s0) * i / (ns - 1)
+        fila_f, fila_d = [], []
+        for j in range(nt):
+            t = f0(s) + (f1(s) - f0(s)) * j / (nt - 1)
+            fila_f.append(casco_pt(s, t, fuera + grosor, lado))
+            fila_d.append(casco_pt(s, t, -hundido, lado))
+        g_fuera.append(fila_f)
+        g_dentro.append(fila_d)
+    verts, caras = solido_de_grillas(g_fuera, g_dentro)
+    return objeto(nombre, verts, caras, [mat], bisel=bisel)
+
+
+def construir_placas_y_cabeza():
+    pa, pb = PLACA_S
+    ea, eb = pa + 45, pb - 70
+
+    def borde(s):
+        return PLACA_T_INTERIOR + 2.0 + PLACA_T_ANCHO * sin(pi * (s - pa) / (pb - pa)) ** 0.6
+
+    def borde_escalon(s):
+        return PLACA_T_INTERIOR + 4.0 + PLACA_T_ANCHO * 0.52 * sin(pi * (s - ea) / (eb - ea)) ** 0.6
+
+    for lado, sufijo in ((1, "D"), (-1, "I")):
+        # la hoja va partida en tramos: los cortes son las lineas de panel
+        cortes = PLACA_CORTES
+        for k in range(len(cortes) - 1):
+            parche("Placa_Lomo_%s_%d" % (sufijo, k), cortes[k] + PLACA_HUECO / 2,
+                   cortes[k + 1] - PLACA_HUECO / 2, PLACA_T_INTERIOR, borde,
+                   0.0, PLACA_GROSOR, "pintura", lado, ns=12, nt=9, bisel=BISEL)
+        # escalon: una segunda hoja, mas corta y estrecha, pegada al borde interior
+        parche("Placa_Escalon_" + sufijo, ea, eb, PLACA_T_INTERIOR + 2.0, borde_escalon,
+               PLACA_GROSOR, PLACA_ESCALON, "pintura", lado, ns=22, nt=6, hundido=-PLACA_GROSOR,
+               bisel=BISEL)
+        # ranura de luz sobre la placa, en su parte baja
+        parche("Luz_Lomo_" + sufijo, 215, 245, 47, 55, PLACA_GROSOR, 0.012, "emision", lado,
+               ns=3, nt=3, hundido=-PLACA_GROSOR)
+        # rejilla lateral: marco de panel y cinco lamas de luz en el costado plano
+        parche("Marco_Rejilla_" + sufijo, 214, 308, 77, 103, 0.0, 0.022, "panel", lado,
+               ns=6, nt=3, bisel=0.008)
+        for k in range(5):
+            parche("Luz_Rejilla_%s_%d" % (sufijo, k), 222 + 16 * k, 232 + 16 * k, 81, 99,
+                   0.022, 0.012, "emision", lado, ns=2, nt=3, hundido=-0.022)
+        # paneles del casco: costado plano y faceta baja, con huecos donde entran los brazos
+        for k, (sa, sb, ta, tb) in enumerate(PANELES_CASCO):
+            parche("Panel_Casco_%s_%d" % (sufijo, k), sa, sb, ta, tb, 0.0, 0.018, "panel", lado,
+                   ns=6, nt=3, bisel=0.008)
+        # ranura de luz en la mejilla
+        caja("Luz_Mejilla_" + sufijo, (lado * 0.435, y_de(14), -0.515), (0.04, 0.15, 0.035),
+             "emision")
+
+    # cabeza facetada: un solo solido de secciones octogonales
+    verts, caras, mc = [], [], []
+    for est in CABEZA:
+        anillo = est + [(s, -x, z) for (s, x, z) in reversed(est)]
+        verts += [(x, y_de(s), z) for (s, x, z) in anillo]
+    #          hombro mejilla quijada panza quijada mejilla hombro techo
+    mat_tramo = [0, 0, 1, 1, 1, 0, 0, 1]
+    for i in range(len(CABEZA) - 1):
+        for j in range(8):
+            j2 = (j + 1) % 8
+            caras.append((i * 8 + j, i * 8 + j2, (i + 1) * 8 + j2, (i + 1) * 8 + j))
+            mc.append(mat_tramo[j])
+    caras.append(tuple(range(8)))
+    mc.append(1)
+    caras.append(tuple(range((len(CABEZA) - 1) * 8, len(CABEZA) * 8)))
+    mc.append(1)
+    objeto("Cabeza", verts, caras, ["titanio", "grafito"], mc, bisel=0.02)
+    # visor y ceja sobre la cara frontal (inclinada: la ceja vuela sobre el visor)
+    caja("Luz_Visor", (0, y_de(-3) + 0.005, -0.43), (0.46, 0.06, 0.075), "emision")
+    caja("Ceja", (0, y_de(4), -0.305), (0.64, 0.14, 0.06), "titanio", bisel=0.012)
+    # paneles de la franja central: uno por tramo de la cabeza
+    for i in range(len(CABEZA) - 1):
+        (s0, x0, z0), (s1, x1, z1) = CABEZA[i][0], CABEZA[i + 1][0]
+        verts = []
+        for f in (0.12, 0.88):
+            s, x, z = s0 + (s1 - s0) * f, (x0 + (x1 - x0) * f) * 0.72, z0 + (z1 - z0) * f
+            for sx, dz in ((-1, -0.03), (1, -0.03), (1, 0.028), (-1, 0.028)):
+                verts.append((sx * x, y_de(s), z + dz))
+        caras = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        objeto("Panel_Cabeza_%d" % i, verts, caras, ["panel"], bisel=0.008)
+    # remate de cola
+    caja("Remate_Cola", (0, y_de(603), 0.25), (0.22, 0.09, 0.20), "panel", bisel=0.012)
+
+
+def construir_columna():
+    s = COLUMNA_S[0]
+    k = 0
+    while s + COLUMNA_PASO <= COLUMNA_S[1] + 1:
+        sa, sb = s, s + COLUMNA_PASO - COLUMNA_HUECO
+        verts = []
+        for se in (sa, sb):
+            w = min(COLUMNA_MEDIO_ANCHO, interp(1, se) * 0.85)
+            z = interp(2, se)
+            for sx, dz in ((-1, -0.06), (1, -0.06), (1, COLUMNA_ALTO), (-1, COLUMNA_ALTO)):
+                verts.append((sx * w, y_de(se), z + dz))
+        caras = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        objeto("Columna_%02d" % k, verts, caras, ["titanio"], bisel=0.015)
+        s += COLUMNA_PASO
+        k += 1
+
+
+# ----------------------------------------------------------------- motores
+# perfil del torno: (y / largo, r / radio, material del tramo que EMPIEZA aqui)
+#   0 titanio, 1 interior, 2 grafito
+PERFIL_MOTOR = [
+    (0.15, 0.00, 1), (0.15, 0.78, 1),
+    (0.50, 0.82, 0), (0.50, 0.96, 0), (0.44, 1.00, 0),
+    (0.30, 1.00, 2), (0.29, 0.94, 2), (0.24, 0.94, 2),
+    (0.23, 1.00, 0),
+    (-0.02, 1.00, 2), (-0.03, 0.955, 2), (-0.06, 0.955, 2),        # segunda ranura
+    (-0.07, 1.00, 0), (-0.20, 1.00, 0), (-0.36, 0.90, 0),
+    (-0.50, 0.70, 2), (-0.50, 0.52, 1), (-0.28, 0.40, 1),
+    # aro interior de la tobera (los circulos concentricos de la vista posterior)
+    (-0.28, 0.30, 0), (-0.46, 0.27, 0), (-0.46, 0.19, 1), (-0.30, 0.16, 1), (-0.30, 0.00, 1),
+]
+
+
+def torno(perfil, radio, largo, lados):
+    verts, caras, mc, anillos = [], [], [], []
+    for (yn, rn, _) in perfil:
+        if rn <= 1e-6:
+            anillos.append([len(verts)])
+            verts.append((0, yn * largo, 0))
+        else:
+            fila = []
+            for k in range(lados):
+                a = 2 * pi * k / lados
+                fila.append(len(verts))
+                verts.append((rn * radio * sin(a), yn * largo, rn * radio * cos(a)))
+            anillos.append(fila)
+    for i in range(len(perfil) - 1):
+        A, B, m = anillos[i], anillos[i + 1], perfil[i][2]
+        for k in range(lados):
+            k2 = (k + 1) % lados
+            if len(A) == 1 and len(B) == 1:
+                continue
+            if len(A) == 1:
+                caras.append((A[0], B[k], B[k2]))
+            elif len(B) == 1:
+                caras.append((A[k], B[0], A[k2]))
+            else:
+                caras.append((A[k], B[k], B[k2], A[k2]))
+            mc.append(m)
+    return verts, caras, mc
+
+
+def construir_motor(nombre, cfg, lado):
+    r, largo = cfg["r"], cfg["largo"]
+    centro = (lado * cfg["x"], y_de(cfg["s"]), cfg["z"])
+    v, c, mc = torno(PERFIL_MOTOR, r, largo, MOTOR_LADOS)
+    objeto(nombre, v, c, ["titanio", "interior", "grafito"], mc, origen=centro, suave=True)
+
+    # paneles del barril delantero: ocho placas entre las dos ranuras
+    placas = [parche_cilindro(0.99 * r, 1.03 * r, 45.0 * k + 4.0, 45.0 * k + 41.0,
+                              0.01 * largo, 0.21 * largo, na=5) for k in range(8)]
+    v, c = unir(placas)
+    objeto(nombre.replace("Motor", "Paneles"), v, c, ["titanio"], origen=centro, bisel=0.008)
+    # collarin de anclaje, donde llegan los brazos
+    v, c = parche_cilindro(0.98 * r, 1.05 * r, 0.0, 360.0, -0.19 * largo, -0.09 * largo, na=33)
+    objeto(nombre.replace("Motor", "Collarin"), v, c, ["grafito"], origen=centro, bisel=0.008)
+    # rejilla trasera en el costado de fuera (solo se lee en el motor grande)
+    if r > 0.5:
+        solidos = [parche_cilindro(0.90 * r, 0.985 * r, lado * 62.0, lado * 118.0,
+                                   -0.44 * largo, -0.27 * largo, na=5)]
+        for k in range(3):
+            y = (-0.415 + 0.045 * k) * largo
+            solidos.append(parche_cilindro(0.90 * r, 1.0 * r, lado * 68.0, lado * 112.0,
+                                           y, y + 0.02 * largo, na=5))
+        v, c = unir(solidos)
+        objeto(nombre.replace("Motor", "Rejilla"), v, c, ["panel"], origen=centro)
+
+    # helice: buje + tres aspas, pieza aparte con el origen en el eje (puede girar en Y)
+    verts, caras = [], []
+    n = 12
+    y0, y1 = 0.20 * largo, 0.47 * largo
+    for y in (y0, y1):
+        for k in range(n):
+            a = 2 * pi * k / n
+            verts.append((0.17 * r * sin(a), y, 0.17 * r * cos(a)))
+    caras.append(tuple(range(n)))
+    caras.append(tuple(range(2 * n - 1, n - 1, -1)))
+    for k in range(n):
+        k2 = (k + 1) % n
+        caras.append((k, k2, n + k2, n + k))
+    for i in range(3):
+        a = 2 * pi * i / 3 + pi
+        rad = Vector((sin(a), 0, cos(a)))
+        tan = Vector((cos(a), 0, -sin(a)))
+        base = len(verts)
+        for rr in (0.12 * r, 0.80 * r):
+            for sy, st in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                p = rad * rr + tan * (st * 0.055 * r) + Vector((0, 0.37 * largo + sy * 0.035 * largo, 0))
+                verts.append(tuple(p))
+        for f in [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]:
+            caras.append(tuple(base + q for q in f))
+    objeto(nombre.replace("Motor", "Helice"), verts, caras, ["grafito"], origen=centro,
+           bisel=0.008)
+
+    # capota roja: parche de cilindro arriba, volcado hacia fuera, con un escalon encima
+    a_c = lado * 22.0
+    v, c = unir([
+        parche_cilindro(0.95 * r, 1.10 * r, a_c - 58.0, a_c + 58.0, -0.34 * largo, 0.16 * largo,
+                        na=11),
+        parche_cilindro(1.08 * r, 1.15 * r, a_c - 44.0, a_c + 44.0, -0.30 * largo, 0.02 * largo,
+                        na=9),
+    ])
+    objeto(nombre.replace("Motor", "Capota"), v, c, ["pintura"], origen=centro, bisel=BISEL)
+
+
+# ----------------------------------------------------------------- brazos y cola
+def construir_brazos():
+    G, C = MOTOR_GRANDE, MOTOR_CHICO
+    for lado, suf in ((1, "D"), (-1, "I")):
+        yg, yc = y_de(G["s"]), y_de(C["s"])
+        xg = lado * (G["x"] - G["r"] * 0.92)
+        # motor grande: dos barras desde el costado del casco
+        a0 = casco_pt(318, 88, -0.05, lado)
+        a1 = Vector((xg, yg + 0.55, 0.05))
+        barra("Brazo_G_Del_" + suf, a0, a1, 0.13, 0.16)
+        b0 = casco_pt(415, 88, -0.05, lado)
+        b1 = Vector((xg, yg - 0.25, 0.05))
+        barra("Brazo_G_Tras_" + suf, b0, b1, 0.13, 0.16)
+        barra("Brazo_G_Diag_" + suf, a0.lerp(a1, 0.15), b1, 0.09, 0.10)
+        jg = a0.lerp(a1, 0.5) + Vector((0, 0, 0.02))
+        cilindro("Junta_G_" + suf, jg, (0, 0, 1), 0.13, 0.22)
+        cilindro("Perno_G_" + suf, jg, (0, 0, 1), 0.055, 0.28, mat="grafito", lados=8)
+        for nom, p in (("Del", a0), ("Tras", b0)):
+            cilindro("Anclaje_G_%s_%s" % (nom, suf), p + Vector((lado * 0.07, 0, 0)), (1, 0, 0),
+                     0.14, 0.10, mat="titanio", lados=12)
+        # motor chico: cuelga bajo el costado, con la junta a la vista de perfil
+        c0 = casco_pt(212, 108, -0.05, lado)
+        c1 = Vector((lado * C["x"], yc - C["largo"] * 0.30, C["z"] + C["r"] * 0.85))
+        barra("Brazo_C_Tras_" + suf, c0, c1, 0.12, 0.14)
+        jc = c0.lerp(c1, 0.5)
+        cilindro("Junta_C_" + suf, jc, (1, 0, 0), 0.12, 0.20)
+        cilindro("Perno_C_" + suf, jc, (1, 0, 0), 0.05, 0.26, mat="grafito", lados=8)
+        d0 = casco_pt(128, 125, -0.05, lado)
+        d1 = Vector((lado * C["x"], yc + C["largo"] * 0.05, C["z"] + C["r"] * 0.85))
+        barra("Brazo_C_Del_" + suf, d0, d1, 0.12, 0.14)
+        # silleta sobre el motor chico, donde apoyan los dos brazos
+        barra("Silleta_C_" + suf, c1 + Vector((0, -0.08, 0.02)), d1 + Vector((0, 0.08, 0.02)),
+              0.20, 0.10, mat="panel")
+
+
+def construir_aletas():
+    for lado, suf in ((1, "D"), (-1, "I")):
+        r0, r1 = ALETA_RAIZ_S
+        p0, p1 = ALETA_PUNTA_S
+        pts = [
+            Vector((lado * 0.07, y_de(r0), interp(2, r0) - 0.05)),
+            Vector((lado * 0.07, y_de(r1), interp(2, r1) - 0.10)),
+            Vector((lado * ALETA_PUNTA_X, y_de(p1), ALETA_PUNTA_Z)),
+            Vector((lado * ALETA_PUNTA_X, y_de(p0), ALETA_PUNTA_Z)),
+        ]
+        # mas gruesa en la raiz que en la punta
+        n = (pts[1] - pts[0]).cross(pts[3] - pts[0]).normalized()
+        g = [ALETA_GROSOR * 1.7, ALETA_GROSOR * 1.7, ALETA_GROSOR * 0.6, ALETA_GROSOR * 0.6]
+        verts = [p + n * (e / 2) for p, e in zip(pts, g)] + [p - n * (e / 2) for p, e in zip(pts, g)]
+        caras = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        objeto("Aleta_" + suf, verts, caras, ["pintura"], bisel=BISEL)
+        # pilon: el carenado de grafito de la raiz
+        barra("Pilon_Aleta_" + suf, pts[0].lerp(pts[3], 0.04), pts[1].lerp(pts[2], 0.04),
+              0.17, 0.15, mat="panel")
+
+
+# ----------------------------------------------------------------- render
+def camara(nombre, pos, adelante, arriba, orto=None, lente=50.0):
+    cam = bpy.data.cameras.new(nombre)
+    if orto:
+        cam.type = "ORTHO"
+        cam.ortho_scale = orto
+    else:
+        cam.lens = lente
+    ob = bpy.data.objects.new(nombre, cam)
+    f = Vector(adelante).normalized()
+    r = f.cross(Vector(arriba)).normalized()
+    u = r.cross(f)
+    m = Matrix((r, u, -f)).transposed().to_4x4()
+    m.translation = Vector(pos)
+    ob.matrix_world = m
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def preparar_escena():
+    sc = bpy.context.scene
+    # Cycles en CPU: no pide contexto de GPU, asi que corre igual sin ventana ni driver
+    # (EEVEE en --background se cae en DRW_gpu_context_create si no hay GPU a mano).
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 24
+    sc.cycles.use_denoising = False
+    sc.view_settings.view_transform = "Standard"
+    w = bpy.data.worlds.new("Mundo")
+    w.use_nodes = True
+    bg = w.node_tree.nodes["Background"]
+    bg.inputs[0].default_value = (0.80, 0.79, 0.77, 1.0)
+    bg.inputs[1].default_value = 0.6
+    sc.world = w
+    for nombre, rot, fuerza in (("Sol", (50, 0, 150), 2.2), ("Relleno", (60, 0, -40), 0.6)):
+        luz = bpy.data.lights.new(nombre, "SUN")
+        luz.energy = fuerza
+        ob = bpy.data.objects.new(nombre, luz)
+        ob.rotation_euler = [radians(a) for a in rot]
+        sc.collection.objects.link(ob)
+
+
+def renderizar(carpeta):
+    sc = bpy.context.scene
+    os.makedirs(carpeta, exist_ok=True)
+    c = Vector((0, -0.15, 0))
+    pos34 = Vector((-6.4, 7.6, 6.6))
+    vistas = [
+        ("tres-cuartos", camara("Cam_34", pos34, c - pos34, (0, 0, 1), lente=50.0), (1400, 900)),
+        ("superior", camara("Cam_Sup", c + Vector((0, 0, 12)), (0, 0, -1), (1, 0, 0), orto=7.6), (900, 520)),
+        ("lateral", camara("Cam_Lat", c + Vector((-12, 0, 0)), (1, 0, 0), (0, 0, 1), orto=7.6), (900, 520)),
+        ("frontal", camara("Cam_Fro", c + Vector((0, 12, 0)), (0, -1, 0), (0, 0, 1), orto=5.4), (900, 520)),
+        ("posterior", camara("Cam_Pos", c + Vector((0, -12, 0)), (0, 1, 0), (0, 0, 1), orto=5.4), (900, 520)),
+    ]
+    rutas = {}
+    for nombre, cam, (w, h) in vistas:
+        sc.camera = cam
+        sc.render.resolution_x, sc.render.resolution_y = w, h
+        sc.render.filepath = os.path.join(carpeta, nombre + ".png")
+        bpy.ops.render.render(write_still=True)
+        rutas[nombre] = sc.render.filepath
+    # hoja con las cuatro ortogonales, en el orden de la lamina de geometria
+    import numpy as np
+    w, h = 900, 520
+    hoja = np.zeros((2 * h, 2 * w, 4), dtype=np.float32)
+    for k, nombre in enumerate(("superior", "lateral", "frontal", "posterior")):
+        img = bpy.data.images.load(rutas[nombre])
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        fila, col = k // 2, k % 2
+        hoja[(1 - fila) * h:(2 - fila) * h, col * w:(col + 1) * w] = px.reshape(h, w, 4)
+    out = bpy.data.images.new("ortos", 2 * w, 2 * h, alpha=True)
+    out.pixels.foreach_set(hoja.ravel())
+    out.filepath_raw = os.path.join(carpeta, "ortos.png")
+    out.file_format = "PNG"
+    out.save()
+
+
+# ----------------------------------------------------------------- principal
+def main():
+    salida = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "."
+    salida = os.path.abspath(salida)
+    os.makedirs(salida, exist_ok=True)
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob)
+
+    crear_materiales()
+    construir_casco()
+    construir_placas_y_cabeza()
+    construir_columna()
+    for lado, suf in ((1, "D"), (-1, "I")):
+        construir_motor("Motor_Grande_" + suf, MOTOR_GRANDE, lado)
+        construir_motor("Motor_Chico_" + suf, MOTOR_CHICO, lado)
+    construir_brazos()
+    construir_aletas()
+
+    piezas = [o for o in bpy.data.objects if o.type == "MESH"]
+    dg = bpy.context.evaluated_depsgraph_get()
+    tris = 0
+    for o in piezas:                # con los modificadores (biseles) aplicados
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        tris += sum(len(p.vertices) - 2 for p in me.polygons)
+        ev.to_mesh_clear()
+    lo = Vector((1e9, 1e9, 1e9))
+    hi = -lo
+    for o in piezas:
+        for v in o.data.vertices:
+            p = o.matrix_world @ v.co
+            lo = Vector(map(min, lo, p))
+            hi = Vector(map(max, hi, p))
+    dim = hi - lo
+    reporte = ("piezas     %d\ntriangulos %d\nancho X    %.3f\nlargo Y    %.3f\nalto Z     %.3f\n"
+               % (len(piezas), tris, dim.x, dim.y, dim.z))
+    print(reporte)
+    with open(os.path.join(salida, "reporte.txt"), "w") as f:
+        f.write(reporte)
+
+    if JUEGO:
+        exportar_juego(salida)
+        return
+    for o in bpy.data.objects:
+        o.select_set(o.type == "MESH")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(salida, "tabano-07-volumenes.glb"),
+                              use_selection=True, export_apply=True)
+    preparar_escena()
+    renderizar(os.path.join(salida, "renders"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(salida, "tabano-07-volumenes.blend"))
+
+
+# ----------------------------------------------------------------- asset de juego
+def _esfera(n):
+    """n direcciones repartidas por la esfera (espiral de Fibonacci)."""
+    dirs = []
+    for i in range(n):
+        z = 1.0 - 2.0 * (i + 0.5) / n
+        r = math.sqrt(max(0.0, 1.0 - z * z))
+        a = pi * (3.0 - math.sqrt(5.0)) * i
+        dirs.append(Vector((r * cos(a), r * sin(a), z)))
+    return dirs
+
+
+def exportar_juego(salida):
+    """JUEGO=1: el asset que entra al cliente.
+
+    - sin biseles (a tamanio de juego miden menos de un pixel: la auditoria los cuenta ocultos);
+    - UNA malla por material (el cliente solo trata la superficie 0 de cada MeshInstance3D:
+      con varias superficies en una malla, la emision no pulsaria);
+    - las helices quedan aparte, con el origen en su eje;
+    - se borran las caras que no se ven desde NINGUNA direccion (lo enterrado bajo otra pieza);
+    - marcadores tobera_1..4 y canon_izq/der para el cliente (ancho de boca en la escala).
+    """
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    piezas = [o for o in bpy.data.objects if o.type == "MESH"]
+    helices = [o for o in piezas if o.name.startswith("Helice")]
+
+    # 1. todo el modelo en coordenadas de mundo, para el arbol de oclusion
+    tv, tf = [], []
+    for o in piezas:
+        base = len(tv)
+        tv += [o.matrix_world @ v.co for v in o.data.vertices]
+        tf += [tuple(base + i for i in p.vertices) for p in o.data.polygons]
+    arbol = BVHTree.FromPolygons(tv, tf)
+    # el pivote va al centro de la caja: el giro del cliente es sobre el origen
+    centro = Vector([(min(v[i] for v in tv) + max(v[i] for v in tv)) / 2 for i in range(3)])
+    dirs = _esfera(JUEGO_DIRECCIONES)
+
+    def se_ve(pts, n, propia):
+        # Un choque con la PROPIA cara no cuenta: en un quad alabeado (la aleta, la cabeza) el
+        # centro cae por debajo de la diagonal con que el arbol lo triangula, el rayo nace
+        # dentro del solido y la cara entera salia "oculta" (medido: una aleta sin tapas).
+        for p in pts:
+            for d in dirs:
+                if d.dot(n) <= 0.05:
+                    continue
+                q = p + n * 1e-3
+                for _ in range(3):
+                    loc, _n, idx, _dist = arbol.ray_cast(q, d)
+                    if loc is None:
+                        return True
+                    if idx != propia:
+                        break
+                    q = loc + d * 1e-4
+        return False
+
+    # 2. caras visibles, agrupadas por material (las helices, por objeto)
+    grupos, total, ocultas = {}, 0, 0
+    for o in piezas:
+        me, mw = o.data, o.matrix_world
+        rot = mw.to_3x3()
+        for p in me.polygons:
+            co = [mw @ me.vertices[i].co for i in p.vertices]
+            c = sum(co, Vector()) / len(co)
+            total += 1
+            orden = list(p.vertices)
+            if not se_ve([c] + [c.lerp(q, 0.7) for q in co], (rot @ p.normal).normalized(),
+                         total - 1):
+                ocultas += 1
+                continue
+            clave = o.name if o in helices else me.materials[p.material_index].name
+            vs, fs, su = grupos.setdefault(clave, ([], [], []))
+            if o in helices:
+                co = [me.vertices[i].co.copy() for i in orden]          # locales: origen en el eje
+            else:
+                co = [q - centro for q in co]
+            fs.append(tuple(range(len(vs), len(vs) + len(co))))
+            vs.extend(co)
+            su.append(p.use_smooth)
+
+    origenes = {o.name: o.location - centro for o in helices}
+    mats = {o.name: o.data.materials[0] for o in helices}
+    for o in piezas:
+        bpy.data.objects.remove(o)
+
+    # 3. una malla por grupo, soldada y sin degenerados
+    tris = 0
+    for clave, (vs, fs, su) in grupos.items():
+        me = bpy.data.meshes.new(clave)
+        me.from_pydata([tuple(v) for v in vs], [], fs)
+        me.materials.append(mats.get(clave) or bpy.data.materials[clave])
+        for p, s in zip(me.polygons, su):
+            p.use_smooth = s
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-4)
+        # caras repetidas (dos piezas que comparten pared): queda una sola
+        bm.verts.index_update()      # tras soldar, los indices viejos ya no valen
+        vistas, sobran = set(), []
+        for f in bm.faces:
+            firma = frozenset(v.index for v in f.verts)
+            if firma in vistas:
+                sobran.append(f)
+            vistas.add(firma)
+        bmesh.ops.delete(bm, geom=sobran, context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+        me.set_sharp_from_angle(angle=radians(35.0))
+        tris += sum(len(p.vertices) - 2 for p in me.polygons)
+        ob = bpy.data.objects.new(clave if clave in origenes else "Tabano_" + clave, me)
+        ob.location = origenes.get(clave, (0, 0, 0))
+        bpy.context.scene.collection.objects.link(ob)
+
+    # 4. marcadores: la boca de cada tobera (su punto mas trasero) y las bocas de disparo
+    def marcador(nombre, pos, ancho):
+        e = bpy.data.objects.new(nombre, None)
+        e.empty_display_type = "PLAIN_AXES"
+        e.empty_display_size = 0.05
+        e.location = Vector(pos) - centro
+        e.scale = (ancho, ancho, ancho)
+        bpy.context.scene.collection.objects.link(e)
+
+    k = 1
+    for cfg in (MOTOR_GRANDE, MOTOR_CHICO):
+        for lado in (-1, 1):
+            marcador("tobera_%d" % k, (lado * cfg["x"], y_de(cfg["s"]) - 0.5 * cfg["largo"], cfg["z"]),
+                     2 * 0.52 * cfg["r"])
+            k += 1
+    for nombre, lado in (("canon_izq", -1), ("canon_der", 1)):
+        marcador(nombre, (lado * 0.36, y_de(-6), -0.50), 0.05)
+
+    reporte = ("caras      %d\nocultas    %d (%.1f %%)\ntriangulos %d\nmallas     %d\n"
+               % (total, ocultas, 100.0 * ocultas / total, tris, len(grupos)))
+    print(reporte)
+    with open(os.path.join(salida, "reporte-juego.txt"), "w") as f:
+        f.write(reporte)
+    for o in bpy.data.objects:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(salida, "tabano-07-juego.glb"),
+                              use_selection=True, export_apply=True)
+    preparar_escena()
+    renderizar(os.path.join(salida, "renders-juego"))
+
+
+main()

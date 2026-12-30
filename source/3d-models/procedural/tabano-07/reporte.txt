@@ -1,0 +1,5 @@
+piezas     105
+triangulos 14220
+ancho X    4.260
+largo Y    6.746
+alto Z     2.312

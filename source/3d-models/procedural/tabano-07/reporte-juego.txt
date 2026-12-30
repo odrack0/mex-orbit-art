@@ -1,0 +1,4 @@
+caras      7066
+ocultas    2074 (29.4 %)
+triangulos 9996
+mallas     10
