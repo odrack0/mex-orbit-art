@@ -831,7 +831,7 @@ def exportar_juego(salida):
         bpy.context.scene.collection.objects.link(ob)
         mallas.append(ob)
 
-    texturizar(mallas, salida)
+    texturizar(mallas, salida, centro)
 
     # 4. marcadores: la boca de cada tobera (su punto mas trasero) y las bocas de disparo
     def marcador(nombre, pos, ancho):
@@ -886,7 +886,60 @@ DESGASTE = {
 EMISION_COLORES = ((1.0, 0.16, 0.02), (1.0, 0.45, 0.12))    # del fondo de la lama a su nucleo
 
 
-def _nodos_desgaste(mat):
+# Calcas: NO vienen de las laminas de concepto (no traen ninguna); son diseno propio.
+# Se proyectan por posicion dentro del material, asi el desgaste les pasa por encima.
+CALCA_TEXTO = "07"              # numero de casco sobre la capota de los motores grandes ("" = sin numero)
+CALCA_ALTO = 0.42               # alto del numero, en unidades del modelo
+CALCA_COLOR = (0.80, 0.78, 0.74)
+FRANJA = (0.31, 0.43)           # banda de aviso en la boca del motor, en fracciones de su largo (None = sin franja)
+FRANJA_PARES = (12, 8)          # pares amarillo/negro alrededor del motor grande y del chico
+FRANJA_COLORES = ((0.78, 0.50, 0.03), (0.02, 0.02, 0.02))
+
+
+def _imagen_texto(texto, alto_px=256):
+    """Rasteriza un texto con la fuente de Blender a una imagen de mascara. Devuelve (imagen, ancho/alto)."""
+    import numpy as np
+    cu = bpy.data.curves.new("calca", "FONT")
+    cu.body = texto
+    ob = bpy.data.objects.new("calca", cu)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob)
+    bpy.data.objects.remove(ob)
+    me.calc_loop_triangles()
+    P = np.array([v.co[:2] for v in me.vertices])
+    T = np.array([t.vertices[:] for t in me.loop_triangles])
+    if len(T) == 0:
+        raise RuntimeError("el texto de la calca no dio malla: " + texto)
+    lo, hi = P.min(0), P.max(0)
+    borde = 0.06 * (hi[1] - lo[1])
+    lo, hi = lo - borde, hi + borde
+    f = 4                                               # supermuestreo
+    H = alto_px * f
+    W = int(round(H * (hi[0] - lo[0]) / (hi[1] - lo[1]) / f)) * f
+    xs = lo[0] + (np.arange(W) + 0.5) * (hi[0] - lo[0]) / W
+    ys = lo[1] + (np.arange(H) + 0.5) * (hi[1] - lo[1]) / H
+    X, Y = np.meshgrid(xs, ys)
+    m = np.zeros((H, W), bool)
+    for a, b, c in P[T]:
+        d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(d) < 1e-12:
+            continue
+        u = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / d
+        v = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / d
+        m |= (u >= 0) & (v >= 0) & (u + v <= 1)
+    g = m.reshape(H // f, f, W // f, f).mean((1, 3)).astype(np.float32)
+    img = bpy.data.images.new("calca_" + texto, W // f, H // f, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(np.repeat(g[:, :, None], 4, 2).ravel())
+    bpy.data.meshes.remove(me)
+    print("calca %r: %d x %d px, cobertura %.1f %%" % (texto, W // f, H // f, 100 * g.mean()))
+    if not 0.05 < g.mean() < 0.9:
+        raise RuntimeError("calca vacia o llena: cobertura %.3f" % g.mean())
+    return img, float(W) / H
+
+
+def _nodos_desgaste(mat, centro, calca):
     """Rehace el material como arbol procedural y devuelve sus salidas por pase de horneado."""
     color, metal, rug, c_filo, m_filo, r_filo, gan, desc, mugre = DESGASTE[mat.name]
     N, L = mat.node_tree.nodes, mat.node_tree.links
@@ -936,6 +989,47 @@ def _nodos_desgaste(mat):
 
     fino, medio, grande = ruido(45.0), ruido(9.0), ruido(2.2)
 
+    # CALCAS, por posicion en el modelo (las mallas no tienen transformacion: mundo = modelo)
+    pintado = rgba(color)
+    xyz = N.new("ShaderNodeSeparateXYZ")
+    L.new(N.new("ShaderNodeNewGeometry").outputs["Position"], xyz.inputs[0])
+    px, py, pz = xyz.outputs
+    if mat.name == "Pintura" and calca:
+        img, aspecto = calca
+        cfg = MOTOR_GRANDE
+        ancho = CALCA_ALTO * aspecto
+        for lado in (-1, 1):
+            cx = lado * (cfg["x"] + 0.19) - centro.x
+            cy = y_de(cfg["s"]) - 0.14 * cfg["largo"] - centro.y
+            uv = N.new("ShaderNodeCombineXYZ")
+            pon(uv.inputs[0], mate("MULTIPLY_ADD", px, 1.0 / ancho, 0.5 - cx / ancho))
+            pon(uv.inputs[1], mate("MULTIPLY_ADD", py, 1.0 / CALCA_ALTO, 0.5 - cy / CALCA_ALTO))
+            tex = N.new("ShaderNodeTexImage")
+            tex.image = img
+            tex.extension = "CLIP"
+            L.new(uv.outputs[0], tex.inputs["Vector"])
+            arriba = mate("GREATER_THAN", pz, cfg["z"] + 0.5 * cfg["r"] - centro.z)
+            pintado = mezcla_color(mate("MULTIPLY", tex.outputs["Color"], arriba), pintado,
+                                   rgba(CALCA_COLOR))
+    if mat.name == "Titanio" and FRANJA:
+        for cfg, pares in zip((MOTOR_GRANDE, MOTOR_CHICO), FRANJA_PARES):
+            ya = y_de(cfg["s"]) + FRANJA[0] * cfg["largo"] - centro.y
+            yb = y_de(cfg["s"]) + FRANJA[1] * cfg["largo"] - centro.y
+            for lado in (-1, 1):
+                dx = mate("SUBTRACT", px, lado * cfg["x"] - centro.x)
+                dz = mate("SUBTRACT", pz, cfg["z"] - centro.z)
+                radio = mate("SQRT", mate("ADD", mate("MULTIPLY", dx, dx), mate("MULTIPLY", dz, dz)))
+                # pares ENTEROS alrededor: la franja cierra sin costura en el angulo +-180
+                fase = mate("ADD", mate("MULTIPLY", mate("ARCTAN2", dx, dz), pares / (2 * pi)),
+                            mate("MULTIPLY", mate("SUBTRACT", py, ya), 1.0 / (yb - ya)))
+                raya = mate("GREATER_THAN", mate("FRACT", fase), 0.5)
+                dentro = mate("MULTIPLY",
+                              mate("MULTIPLY", mate("GREATER_THAN", radio, 0.92 * cfg["r"]),
+                                   mate("LESS_THAN", radio, 1.08 * cfg["r"])),
+                              mate("MULTIPLY", mate("GREATER_THAN", py, ya), mate("LESS_THAN", py, yb)))
+                pintado = mezcla_color(dentro, pintado,
+                                       mezcla_color(raya, rgba(FRANJA_COLORES[0]), rgba(FRANJA_COLORES[1])))
+
     # FILO: donde la normal redondeada del bisel se aparta de la normal de la cara
     geo = N.new("ShaderNodeNewGeometry")
     bisel = N.new("ShaderNodeBevel")
@@ -963,7 +1057,7 @@ def _nodos_desgaste(mat):
     # mugre: oscurece los rincones y mancha a gran escala
     brillo = mate("MULTIPLY", mate("SUBTRACT", 1.0, mate("MULTIPLY", rincon, mugre)),
                   mate("MULTIPLY_ADD", grande, 0.30, 0.70), tope=True)
-    sucio = mezcla_color(brillo, (0.0, 0.0, 0.0, 1.0), rgba(color))
+    sucio = mezcla_color(brillo, (0.0, 0.0, 0.0, 1.0), pintado)
     rug_sucia = mate("ADD", mate("MULTIPLY_ADD", rincon, 0.25 * min(1.0, mugre * 2.0), rug),
                      mate("MULTIPLY_ADD", grande, 0.20, -0.10), tope=True)
 
@@ -990,7 +1084,7 @@ def _nodos_desgaste(mat):
             "_emision": emision, "_bsdf": bsdf, "_salida": salida, "_imagen": imagen, "_links": L}
 
 
-def texturizar(mallas, salida):
+def texturizar(mallas, salida, centro):
     """UV de todas las mallas en UN atlas, cuatro mapas horneados y un solo material final."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -1012,7 +1106,9 @@ def texturizar(mallas, salida):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     # 2. materiales procedurales y horneado, pase por pase
-    arboles = {m.name: _nodos_desgaste(m) for m in bpy.data.materials if m.name in DESGASTE}
+    calca = _imagen_texto(CALCA_TEXTO) if CALCA_TEXTO else None
+    arboles = {m.name: _nodos_desgaste(m, centro, calca)
+               for m in bpy.data.materials if m.name in DESGASTE}
     imagenes = {}
     for pase, tipo, espacio, relleno in (
             ("base_color", "EMIT", "sRGB", (0.1, 0.1, 0.1, 1.0)),

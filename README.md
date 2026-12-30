@@ -1237,5 +1237,32 @@ Trampas:
 - **Al cambiar los nombres de las texturas hay que borrar `tabano.glb.import` y su caché** en
   `.godot/imported/` antes de reimportar: Godot conserva la importación vieja y el modelo no carga
   («Resource file not found» en cascada).
-- El desgaste es **procedural y uniforme**: no sabe dónde roza la nave de verdad. Los números de casco, las
-  franjas de aviso y los rótulos de la lámina de texturas no están.
+- El desgaste es **procedural y uniforme**: no sabe dónde roza la nave de verdad.
+
+### Calcas: número de casco y franjas de aviso (29-dic-2026, noche)
+
+**Son diseño propio: las láminas de concepto no traen ningún número, rótulo ni franja.** Se añadieron a
+petición; apagarlas es un dial (`CALCA_TEXTO = ""`, `FRANJA = None`).
+
+No son geometría ni una imagen pegada en el atlas: viven **dentro del material**, proyectadas por la posición
+del punto en el modelo, antes del desgaste — así los filos gastados y la mugre les pasan por encima.
+
+- **Número:** `_imagen_texto()` convierte el texto en malla con la fuente de Blender y la rasteriza con numpy a
+  una máscara; el material la proyecta desde arriba sobre la capota de cada motor grande (solo en `Pintura` y
+  solo por encima de medio radio del motor). Se lee derecho visto desde arriba con la proa hacia arriba, en
+  los dos lados.
+- **Franja:** en el `Titanio` de la boca de los cuatro motores, rayas diagonales por ángulo alrededor del eje
+  del motor. Los pares por vuelta son **enteros** para que cierre sin costura.
+
+| Dial | Valor | Qué mueve |
+|---|---|---|
+| `CALCA_TEXTO` | `"07"` | el número (`""` lo quita) |
+| `CALCA_ALTO` | 0,42 | alto del número en unidades del modelo |
+| `CALCA_COLOR` | blanco hueso | color del número |
+| `FRANJA` | (0,31 · 0,43) | tramo del motor que ocupa, en fracciones de su largo (`None` la quita) |
+| `FRANJA_PARES` | (12, 8) | pares amarillo/negro por vuelta: motor grande, motor chico |
+| `FRANJA_COLORES` | ámbar, negro | los dos colores |
+
+Límite medido: el atlas da unos 85 px por unidad, así que un número de 0,42 ocupa ~36 px de alto. **Un rótulo
+pequeño (el nombre en el casco, texto de servicio) no se leería**; por eso no hay. Pide antes subir la
+ocupación de UV (0,44) o dar a esa pieza más sitio en el atlas.
