@@ -30,29 +30,33 @@ SIN_TEXTURA = os.environ.get("SIN_TEXTURA") == "1"
 # ----------------------------------------------------------------- diales de forma
 # Cada curva son puntos de control de Bezier (x, y, z) del lado derecho.
 CABEZA = [(0, 0.55, 0.02), (0, 0.86, 0.06), (0, 1.03, 0.01), (0, 0.985, -0.20)]   # acaba en el gancho del pico
-CABEZA_RADIO = (0.090, 0.078)       # medio ancho y medio alto donde nace
+CABEZA_RADIO = (0.100, 0.085)       # medio ancho y medio alto donde nace
 CUERPO = [(0, 0.64, 0.00), (0, 0.20, 0.02), (0, -0.28, 0.02)]
-CUERPO_RADIO = (0.125, 0.085)
+CUERPO_RADIO = (0.145, 0.090)
 COLA = [(0, -0.18, 0.02), (0, -0.60, 0.03), (0, -0.98, 0.07)]
 COLA_RADIO = (0.050, 0.034)
 COLA_PUAS = 11                      # segmentos de la cola; cada uno acaba en pua
 COLA_PUA = 0.95                     # cuanto ensancha la pua (fraccion del radio)
 
 # placas del lomo, sobre el eje: (cuantas, y de la primera, paso, largo, ancho de la primera, lo que crece)
-LOMO = (6, 0.90, 0.17, 0.38, 0.082, 0.014)
+LOMO = (6, 0.90, 0.17, 0.40, 0.095, 0.017)
 LOMO_ALZA = 0.07                    # lo que sube la punta de atras de cada placa: se montan como tejas
 
 # hojas: (material, curva, medio ancho, hacia donde se abre el ancho, quilla)
 #   material: 0 placa, 1 ala, 2 aleta, 3 luz
 HOJAS = [
-    (0, [(0.05, 0.60, 0.06), (0.24, 0.36, 0.10), (0.37, 0.06, 0.08)], 0.062, (1, 0, 0.25), 0.35),
-    (0, [(0.04, 0.56, 0.07), (0.17, 0.22, 0.15), (0.25, -0.08, 0.13)], 0.090, (1, 0, 0.25), 0.35),
-    (0, [(0.05, 0.42, 0.08), (0.23, 0.08, 0.19), (0.33, -0.26, 0.15)], 0.105, (1, 0, 0.30), 0.35),
-    (0, [(0.05, 0.27, 0.09), (0.16, -0.10, 0.22), (0.21, -0.42, 0.19)], 0.095, (1, 0, 0.30), 0.35),
-    (0, [(0.03, 0.12, 0.10), (0.08, -0.22, 0.20), (0.10, -0.54, 0.14)], 0.070, (1, 0, 0.20), 0.40),
-    # cresta de la cabeza y mejilla
-    (0, [(0.03, 0.74, 0.07), (0.07, 0.52, 0.25), (0.10, 0.26, 0.34)], 0.060, (1, 0, 0.60), 0.40),
-    (0, [(0.05, 0.66, 0.05), (0.16, 0.47, 0.17), (0.24, 0.26, 0.21)], 0.055, (1, 0, 0.40), 0.40),
+    (0, [(0.06, 0.62, 0.05), (0.28, 0.42, 0.08), (0.44, 0.12, 0.05)], 0.068, (1, 0, 0.20), 0.35),
+    (0, [(0.05, 0.60, 0.06), (0.27, 0.34, 0.11), (0.41, 0.00, 0.09)], 0.080, (1, 0, 0.25), 0.35),
+    (0, [(0.04, 0.56, 0.07), (0.20, 0.22, 0.16), (0.30, -0.10, 0.14)], 0.110, (1, 0, 0.25), 0.35),
+    (0, [(0.05, 0.42, 0.08), (0.25, 0.08, 0.20), (0.36, -0.28, 0.16)], 0.125, (1, 0, 0.30), 0.35),
+    (0, [(0.05, 0.27, 0.09), (0.18, -0.10, 0.23), (0.24, -0.46, 0.20)], 0.115, (1, 0, 0.30), 0.35),
+    (0, [(0.03, 0.12, 0.10), (0.09, -0.22, 0.21), (0.11, -0.58, 0.15)], 0.085, (1, 0, 0.20), 0.40),
+    # cresta: hojas que suben hacia atras desde la cabeza y el lomo (la vista lateral de la lamina)
+    (0, [(0.03, 0.82, 0.06), (0.06, 0.64, 0.21), (0.08, 0.46, 0.29)], 0.050, (1, 0, 0.70), 0.40),
+    (0, [(0.03, 0.74, 0.07), (0.08, 0.50, 0.29), (0.11, 0.20, 0.41)], 0.070, (1, 0, 0.80), 0.40),
+    (0, [(0.04, 0.60, 0.08), (0.11, 0.30, 0.33), (0.15, -0.06, 0.46)], 0.085, (1, 0, 0.90), 0.40),
+    (0, [(0.04, 0.44, 0.09), (0.12, 0.12, 0.31), (0.17, -0.24, 0.40)], 0.080, (1, 0, 0.90), 0.40),
+    (0, [(0.05, 0.66, 0.05), (0.17, 0.47, 0.18), (0.26, 0.24, 0.23)], 0.062, (1, 0, 0.40), 0.40),
     (0, [(0.06, 0.74, 0.00), (0.13, 0.54, -0.04), (0.16, 0.36, -0.09)], 0.045, (1, 0, -0.50), 0.40),
     # aletas de abajo (la franja turquesa): asoman entre la cola y el ala
     (2, [(0.06, 0.15, -0.02), (0.17, -0.28, -0.06), (0.23, -0.76, -0.20)], 0.095, (1, 0, -0.35), 0.30),
@@ -66,8 +70,8 @@ HOJAS = [
 HOJA_U, HOJA_V = 10, 2
 HOJA_GROSOR = 0.22                  # panza de abajo de la hoja, en fraccion del medio ancho
 
-ALA = [(0.13, 0.22, 0.12), (0.36, -0.28, 0.22), (0.50, -1.00, 0.38)]
-ALA_ANCHO = 0.105
+ALA = [(0.14, 0.24, 0.12), (0.40, -0.28, 0.22), (0.54, -1.00, 0.38)]
+ALA_ANCHO = 0.115
 ALA_LADO = (1, 0, 0.30)
 ALA_GROSOR = 0.014
 ALA_HUECOS = 6                      # ovalos calados
@@ -301,19 +305,21 @@ def construir():
 
 # ----------------------------------------------------------------- texturas
 # Los colores se calibran en el BESTIARIO, no en el render de Blender: el sol del juego es fuerte y
-# calido, y un azul de 0,25 alli sale plata rosada. Lo que se lee como azul marino esta por debajo de 0,1.
+# CALIDO: le suma rojo a todo, asi que un azul poco saturado (0,10 0,13 0,24) sale gris rosado. El azul
+# marino del juego lleva el rojo casi a cero y el azul alto (medido: 0,097 0,136 0,216 de media en la
+# textura daban 0,215 0,179 0,201 en pantalla).
 TEX_LADO = 1024
 TEX_MUESTRAS = 8            # sin bisel ni oclusion: el horneado es casi directo
 TEX_MARGEN = 3
 TEX_ISLA = 0.004
 RELIEVE = 0.004             # profundidad del relieve del mapa de normales
 
-MARINO = (0.008, 0.012, 0.036)          # la placa en sombra
-AZUL = (0.018, 0.034, 0.105)             # la placa a la luz
-ACERO = (0.060, 0.105, 0.270)              # la veta clara del cepillado
-FILO = (0.16, 0.23, 0.44)               # el canto de cada placa
-PLATA = (0.20, 0.25, 0.40)              # el ala
-PLATA_SOMBRA = (0.05, 0.07, 0.14)
+MARINO = (0.003, 0.008, 0.040)          # la placa en sombra
+AZUL = (0.006, 0.028, 0.150)             # la placa a la luz
+ACERO = (0.025, 0.095, 0.380)              # la veta clara del cepillado
+FILO = (0.08, 0.20, 0.58)               # el canto de cada placa
+PLATA = (0.045, 0.110, 0.330)              # el ala
+PLATA_SOMBRA = (0.010, 0.030, 0.110)
 TURQUESA = (0.00, 0.50, 0.56)           # la aleta hacia su borde de salida
 LUZ = (0.10, 0.90, 1.00)                # lo que emite: ojos, branquias y el canto de las aletas
 GRANO = 55.0                # vetas del cepillado a traves de cada pieza (con 14 se leia como madera)
@@ -323,7 +329,7 @@ ALETA_FILO_LUZ = 0.9        # cuanto emite su canto
 # metal bajo a proposito: un espejo plano refleja el fondo y la pieza parece transparente
 # y rugoso alto: en el juego el sol es calido y un brillo ancho tine de rosa el azul marino
 PLACA_METAL, PLACA_RUGOSO = 0.20, 0.60
-ALA_METAL, ALA_RUGOSO = 0.20, 0.55
+ALA_METAL, ALA_RUGOSO = 0.10, 0.75
 
 
 def _arbol(mat):
@@ -400,7 +406,7 @@ def _arbol(mat):
         altura = mate("ADD", mate("MULTIPLY", grano, 0.2), mate("MULTIPLY", canto, 0.5))
     elif mat.name == "Ala":
         base = mezcla(mate("MULTIPLY_ADD", veta, 0.75, 0.25), PLATA_SOMBRA, PLATA)
-        base = mezcla(mate("MULTIPLY", canto, 0.6), base, (0.36, 0.42, 0.60))
+        base = mezcla(mate("MULTIPLY", canto, 0.6), base, (0.12, 0.26, 0.62))
         metal, rug = ALA_METAL, mate("MULTIPLY_ADD", veta, -0.12, ALA_RUGOSO)
         altura = mate("MULTIPLY", grano, 0.2)
     elif mat.name == "Aleta":
