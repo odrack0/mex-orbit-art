@@ -1490,3 +1490,50 @@ Trampas, las tres medidas:
   (`AZUL` 0,006 0,028 0,150; `ACERO` 0,025 0,095 0,380) sale (0,159 0,166 0,234): azul marino.
 - **Con las placas anchas, las patas casi no se ven desde arriba.** Asoman por los lados de la cabeza; en la
   lámina se abren más.
+
+## NPC mecánico por código: el Bastión-10 (30-dic-2026)
+
+Cuarto bicho por código y el primero de **superficie dura radial**: chasis de dos discos con ranura de luz,
+torre hexagonal con reactor arriba, tres placas de blindaje y seis patas en púa. Láminas en
+`source/3d-models/procedural/bastion-10/concepto/`.
+
+```bash
+blender --background --factory-startup --python tools/bastion-volumenes.py -- source/3d-models/procedural/bastion-10
+#   SIN_TEXTURA=1 -> solo la forma y sus renders (segundos, para afinar la silueta)
+```
+
+Tres primitivas, y todo se repite cada 60°: una pata por cara de la torre y, en caras alternas, placa o panel
+abierto con dos pistones.
+
+| primitiva | qué es | para qué |
+|---|---|---|
+| `torno()` | perfil (radio, alto) girado con N lados | discos del chasis (30 lados), torre, collar y reactor (6) |
+| `tubo()` | sección barrida entre dos puntos; con 4 lados es una caja que se afila | brazos, púas, rótulas, pistones |
+| `placa()` | losa con las esquinas de arriba en chaflán, recostada contra la torre | el blindaje |
+
+La pintura mezcla las dos técnicas anteriores: por **posición** lo que es del cuerpo (juntas del chasis, aspa y
+pilotos de cada cara de la torre, hexágonos del reactor) y por **atributos** `fu`/`fv` lo que es de cada pieza
+(franjas y rejilla de la placa, dónde empieza el granate de la púa, vástago del pistón).
+
+| dial | valor | qué mueve |
+|---|---|---|
+| `DISCO_BAJO` / `RANURA` / `DISCO_ALTO` | perfiles | los dos discos del chasis y la ranura de luz entre ellos |
+| `TORRE` / `COLLAR` / `REACTOR` | perfiles | la torre hexagonal, el marco granate y el reactor |
+| `PLACA_Z` / `PLACA_RADIO` / `PLACA_ANCHO` / `PLACA_CHAFLAN` / `PLACA_GROSOR` | ver script | el blindaje: de dónde a dónde sube, cuánto se recuesta, ancho abajo y arriba |
+| `HOMBRO` / `RODILLA` / `PUNTA` | (radio, alto) | las tres articulaciones de cada pata |
+| `BRAZO` / `PUA` / `ROTULA` | ver script | grosor del brazo, de la púa y de las rótulas |
+| `PISTON` / `PISTON_ABRE` / `PISTON_RADIO` | ver script | los pistones que flanquean cada panel abierto |
+| `HIERRO` / `HIERRO_CLARO` / `MARFIL` / `MARFIL_SUCIO` / `GRANATE` / `LUZ` | ver script | la paleta |
+| `JUNTAS` | 12 | juntas de panel alrededor del chasis |
+| `DESCONCHADO` | 0,70 | umbral de la pintura saltada (con 0,62 se leía como camuflaje) |
+| `FRANJAS` | 0,70–0,77 y 0,82–0,89 | las dos franjas granate, a lo alto de la placa y a lo largo del brazo |
+| `REACTOR_ANILLOS` / `REACTOR_LUZ` / `RANURA_LUZ` / `PILOTOS_LUZ` | 3 / 1 / 1 / 1 | hexágonos concéntricos del reactor y cuánto emite cada luz |
+
+Medido (1.ª versión): 1 732 tris, caja 1,74 × 2,01 × 1,28, una pieza, `validar-modelo.py` **APTO**. En el
+cliente: `assets/npcs/bastion.glb` + `data/npcs/bastion.json`, en el bestiario (MOVIMIENTO 0,020). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 180`): **2 errores**, 30 aristas no-manifold
+(la ranura de luz es un aro sin tapas) y triángulos nunca visibles 9,6 %; es el único de los cuatro que entra
+casi en el rango de triángulos.
+
+Decisión de forma: la lámina de geometría dibuja **seis** placas desde arriba y la de concepto deja el frente
+abierto con el panel del aspa. Se siguió el concepto: tres placas alternas con tres paneles abiertos.

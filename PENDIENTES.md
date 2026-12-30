@@ -27,6 +27,17 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
   cuerpo bajo los pétalos y el ojo). Medido en la 3.ª versión, sin repetir después. Triángulos: 11 556 contra 2 000–4 000.
 - [ ] **Verlo vivo en el 1-1.** Igual que el Falce: falta confirmar en el juego los 6 Erizos.
 
+### Bastión-10
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Tres placas o seis.** La lámina de geometría dibuja seis placas desde arriba; se hicieron tres alternas,
+  como el concepto, para dejar el frente abierto.
+- [ ] **El marfil se quema con el sol del juego.** En el bestiario la placa sale casi blanca y se pierde el
+  desconchado. Dial: `MARFIL` en `tools/bastion-volumenes.py`.
+- [ ] **Errores de la norma low-poly.** 30 aristas no-manifold (la ranura de luz es un aro sin tapas) y 9,6 % de
+  triángulos nunca visibles.
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda

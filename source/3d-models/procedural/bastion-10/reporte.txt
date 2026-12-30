@@ -1,0 +1,2 @@
+triangulos 1732
+caja       X 1.740  Y 2.005  Z 1.281
