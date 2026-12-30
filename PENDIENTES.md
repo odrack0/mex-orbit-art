@@ -51,6 +51,19 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Error de la norma low-poly.** 9,0 % de triángulos nunca visibles (bases de los bloques dentro del casco).
 - [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.30.3`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Abisal-12
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Ver la cabeza en el juego.** El retrato del bestiario mira desde atrás y el anillo la tapa; la cabeza,
+  las garras y los ojos solo están comprobados en los renders de Blender.
+- [ ] **Las mangueras salen algo cobrizas.** El sol cálido tiñe el acero. Diales: `ACERO` y `ACERO_SOMBRA` en
+  `tools/abisal-volumenes.py`.
+- [ ] **Detalle que falta frente al concepto.** Antenas de la cabeza, remaches, las almenas del anillo como
+  geometría y los módulos de la panza. Hay margen: 2 352 triángulos contra 2 000–4 000.
+- [ ] **Sin animación.** Las garras y el cuello piden moverse; hoy solo late la luz.
+- [ ] **Error de la norma low-poly.** 10,9 % de triángulos nunca visibles (tapas de piezas enterradas).
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda

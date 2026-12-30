@@ -1600,3 +1600,64 @@ Medido (2.ª y 3.ª versión, misma malla): 1 124 tris, caja 0,99 × 2,01 × 0,3
 `assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,030). En
 `npc_catalog` desde la migración `2026.12.30.3` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
 9,0 % (las bases de los bloques, hundidas en el casco); queda por debajo del rango de triángulos (2 000–4 000).
+
+## NPC mixto por código: el Abisal-12 (30-dic-2026)
+
+Sexto bicho por código y el primero **mitad orgánico, mitad máquina**: un bicho de quitina metido en una coraza.
+Cabeza con dos garras y dientes a proa, anillo blindado con cinco módulos y dos aletas, cuello de tendones con
+cuatro mangueras, vaina de popa con dos toberas. Láminas en `source/3d-models/procedural/abisal-12/concepto/`.
+
+```bash
+blender --background --factory-startup --python tools/abisal-volumenes.py -- source/3d-models/procedural/abisal-12
+#   SIN_TEXTURA=1 -> solo la forma y sus renders (segundos, para afinar la silueta)
+```
+
+Es un **cuerpo de revolución alrededor del eje Y** (el largo), así que casi todo sale de tres primitivas:
+
+| primitiva | qué es | para qué |
+|---|---|---|
+| `torno()` | un perfil (y, radio) girado alrededor de Y; admite centro, aplastado, torsión y sección en estrella | anillo, vaina, toberas, cuello, cabeza, ojos |
+| `barrido()` | una sección redonda llevada por una curva | mangueras, garras (curva de Bézier), dientes |
+| `caja()` / `radial()` | rectángulos apilados sobre una base orientada; `radial` la sienta sobre el cilindro | módulos y ventanas de luz |
+
+Dos puntos del perfil con la misma `y` hacen un **escalón**: así salen las bandas salientes del anillo y de la
+vaina y las placas de la cabeza, que se montan una sobre otra.
+
+**Diales de forma** (todos al principio del script):
+
+| dial | qué mueve |
+|---|---|
+| `ANILLO`, `VAINA` | perfiles de las dos piezas blindadas (`LADOS` = 16, con una cara plana mirando arriba) |
+| `CABEZA`, `CABEZA_APLASTA`, `CABEZA_Z` | placas de la cabeza, cuánto se aplasta y a qué altura va |
+| `CUELLO`, `CUELLO_ESTRELLA`, `CUELLO_TORSION` | el haz de tendones: perfil, cuánto entran y salen las fibras y cuánto giran |
+| `MODULOS`, `MODULO`, `MODULO_LUZ` | dónde va cada módulo (ángulo desde arriba, y) y su tamaño; la ventana de luz |
+| `VAINA_LUCES`, `VAINA_LUZ` | las tres ventanas de la vaina |
+| `ALETA`, `ALETA_BISEL`, `ALETA_LUZ` | secciones de la aleta (x, borde de ataque, de salida, z, grosor) y su luz |
+| `MANGUERAS`, `MANGUERA` | ángulos de las cuatro mangueras y su recorrido (y, radio al eje, radio del tubo) |
+| `GARRA`, `GARRA_RADIO`, `GARRA_TRAMOS` | los cuatro puntos de control de la garra y su grosor de raíz a punta |
+| `DIENTES`, `DIENTE`, `DIENTE_ABRE` | raíces de los dientes, su largo y cuánto se abren en abanico |
+| `TOBERA`, `TOBERA_X`, `FUEGO`, `OJO` | toberas, el tapón de luz de dentro y los ojos |
+
+**Diales de pintura**: `PATINA*` (el verde del blindaje), `CANTO*` (metal de escalones y roce), `OXIDO`,
+`QUITINA*` y `QUITINA_FILO` (azul del bicho y el filo claro de cada placa), `TENDON*`, `ACERO*` (mangueras),
+`HIERRO`, `HUESO`, `LUZ` (cian), `OJO_COLOR` / `OJO_LUZ`; `LOSAS_Y`, `LOSAS_VUELTA`, `JUNTA`, `JUNTA_TONO` y
+`LOSA_TONO` (el despiece en losas, con tono propio por losa), `ALMENAS` / `ALMENA_HUECO` / `BANDA_RADIO` (las
+bandas salientes partidas en placas), `ROCE`, `OXIDO_UMBRAL`, `MALLA` (trenzado de las mangueras), `VENTANA` /
+`VENTANA_HUECO` (segmentos de cada ventana) y `RENDIJAS` / `RENDIJA_Y` (luces alrededor de cada tobera).
+
+Las losas se pintan **por la posición**, no por UV: ángulo alrededor del eje (`atan2`) y avance en Y, con media
+losa de desfase por fila. El metal de canto va solo en las caras que miran a proa o a popa (`|ny| > 0,9`): con
+0,5 los conos de la vaina salían enteros de metal.
+
+**Calibrado en el bestiario** (2 vueltas): la pátina y el cian se leen a la primera. El canto de los módulos
+salía tostado y se pasó a un gris verdoso; las mangueras salían cobrizas y se pasaron a acero azulado, y aun
+así el sol cálido las deja algo cobrizas.
+
+**Lo que el retrato no enseña**: el bestiario mira al bicho desde atrás y arriba, y desde ahí el anillo tapa la
+cabeza entera. La cabeza solo se ve cuando el bicho gira hacia la cámara; está comprobada en los renders de
+Blender, no en el juego.
+
+Medido: 2 352 tris, caja 1,06 × 2,00 × 0,81, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/abisal.glb` + `data/npcs/abisal.json`, en el bestiario (MOVIMIENTO 0,011). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+10,9 % (tapas de las piezas enterradas unas en otras); dentro del rango de triángulos (2 000–4 000).
