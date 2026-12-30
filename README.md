@@ -1432,3 +1432,58 @@ Trampas y lo que falta:
   entrada deformada por ruido (`RED_TORCIDO`) y enmascarada a trozos: así se lee como rayo.
 - **Lejos del concepto todavía:** la translucidez de la espina y el
   reflejo del ojo son pintura, no material.
+
+## NPC orgánico por código: el Falce-09 (30-dic-2026)
+
+Tercer bicho por código tras el Tábano y el Erizo, y el primero **bilateral** y con extremidades: cabeza de
+rapaz con pico en gancho, placas en pluma, dos alas caladas, cola de púas y cuatro patas segmentadas.
+Láminas en `source/3d-models/procedural/falce-09/concepto/`.
+
+```bash
+blender --background --factory-startup --python tools/falce-volumenes.py -- source/3d-models/procedural/falce-09
+#   SIN_TEXTURA=1 -> solo la forma y sus renders (segundos, para afinar la silueta)
+```
+
+No hay superficie única como en el Erizo: son **tres primitivas y una lista de piezas**. Solo se describe el
+lado derecho; el izquierdo es el espejo.
+
+| primitiva | qué es | para qué |
+|---|---|---|
+| `hoja()` | lámina en lenteja a lo largo de una Bézier, con quilla arriba y panza abajo | placas, crestas, aletas, ojos, branquias |
+| `tubo()` | sección elíptica barrida por una Bézier (transporte paralelo), con radio en diente de sierra | cuerpo, cabeza y pico, cola de púas, patas |
+| `ala()` | lámina calada: a cada paso la sección se parte en dos tiras que rodean el óvalo, y luego `solidify` | las dos alas |
+
+La pintura no va por posición (como el Erizo) sino por **cuatro atributos de vértice** que cada primitiva deja
+puestos y que se borran antes de exportar: `fu` (a lo largo de la pieza), `fv` (a través, −1..1), `borde`
+(canto de la hoja o escalón del segmento) y `tono` (un azar por pieza, para que el cepillado no se repita).
+
+| dial | valor | qué mueve |
+|---|---|---|
+| `CABEZA` / `CUERPO` / `COLA` (+ `*_RADIO`) | curvas | eje y medio ancho/alto de cada tubo; la cabeza acaba en el gancho del pico |
+| `COLA_PUAS` / `COLA_PUA` | 11 / 0,95 | segmentos de la cola y cuánto ensancha cada púa |
+| `LOMO` / `LOMO_ALZA` | 6 placas / 0,07 | placas sobre el eje, montadas como tejas, y cuánto sube la punta de cada una |
+| `HOJAS` | lista | cada placa lateral, cresta, aleta, ojo y branquia: material, curva, medio ancho, hacia dónde se abre, quilla |
+| `ALA` / `ALA_ANCHO` / `ALA_GROSOR` | curva / 0,105 / 0,014 | el ala |
+| `ALA_HUECOS` / `ALA_HUECO_U` / `ALA_HUECO_LARGO` / `ALA_HUECO_ALTO` / `ALA_HUECO_CENTRO` | 6 / 0,30–0,90 / 0,40 / 0,46 / −0,05 | los óvalos calados: cuántos, en qué tramo, su medio largo y medio alto, y dónde caen a través del ala |
+| `PATAS` / `PATA_GARRA` / `PATA_ESCALON` | 2 por lado / 0,84 / 0,36 | curva, radio y segmentos de cada pata; dónde empieza la garra; cuánto ensancha cada segmento |
+| `MARINO` / `AZUL` / `ACERO` / `FILO` | ver script | la placa en sombra, a la luz, la veta del cepillado y su canto |
+| `PLATA` / `PLATA_SOMBRA` | ver script | el ala |
+| `TURQUESA` / `LUZ` | ver script | la aleta y lo que emite (ojos, branquias, canto de las aletas) |
+| `GRANO` / `GRANO_LARGO` | 55 / 0,7 | vetas del cepillado a través de la pieza y cuánto se estiran a lo largo |
+| `ALETA_LUZ` / `ALETA_FILO_LUZ` | 0,45 / 0,9 | cuánto emite la franja turquesa de la aleta y su canto |
+| `PLACA_METAL` / `PLACA_RUGOSO`, `ALA_METAL` / `ALA_RUGOSO` | 0,20 / 0,60, 0,20 / 0,55 | material |
+
+Medido (1.ª versión): 6 580 tris, caja 1,00 × 2,02 × 0,79, una pieza, `validar-modelo.py` **APTO**. En el
+cliente: `assets/npcs/falce.glb` + `data/npcs/falce.json`, en el bestiario (MOVIMIENTO 0,020). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
+12,6 % (las placas montadas unas sobre otras), y avisos de triángulos (6 580 contra 2 000–4 000) y de piezas.
+
+Trampas, las tres medidas:
+
+- **El cepillado con pocas vetas se lee como madera.** Con `GRANO` 14 el ruido estirado dibujaba curvas de
+  nivel; a 55 son rayas finas.
+- **Un metal plano parece transparente.** Con `metallic` 0,65 el ala reflejaba el fondo gris del render y se
+  confundía con él. Metal bajo (0,20) y rugoso alto.
+- **El color se calibra en el bestiario, no en Blender.** El sol del juego es fuerte y cálido: un azul de 0,25
+  sale plata rosada. Lo que allí se lee como azul marino está por debajo de 0,1. Las alas siguen saliendo
+  claras y algo rosadas; es lo siguiente a afinar.
