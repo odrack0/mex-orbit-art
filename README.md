@@ -1334,3 +1334,13 @@ Para probar variantes sin hornear: `UV_SOLO=1` sale tras medir, y `UV_ANGULO`, `
 
 No se hizo: coser a mano las caras de cada pieza para bajar de 950 islas (una caja son hoy hasta seis islas).
 Es lo que falta para llegar al 0,75 de la norma.
+
+### El Tábano es un NPC (29-dic-2026, noche)
+
+Se montó primero como nave de jugador por error mío; el usuario aclaró que es un **NPC**. En el cliente vive en
+`assets/npcs/tabano.glb` + `data/npcs/tabano.json`, y en el server en `npc_catalog` (migración `2026.12.29.2`).
+El asset no cambió: un NPC monta igual las llamas y las bocas desde los marcadores `tobera_*` / `canon_*`
+(las llamas solo con la calidad `engine` ≥ 1). Las capturas `juego-combate.png` y `juego-bestiario.png` son
+del Tábano como NPC; las de cuando se pilotaba se borraron.
+
+Consecuencia para las calcas: **todos los Tábanos llevan el mismo «07»**. Si molesta, `CALCA_TEXTO = ""`.
