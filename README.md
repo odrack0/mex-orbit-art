@@ -1392,12 +1392,13 @@ sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de
 | `FIBRAS` | 30 | vetas a lo largo de la espina, por sector |
 | `FIBRA_HOJA` / `PETALO_PASO` | 26 / 0,085 | fibras en espiral del caparazón (entero: cierra sin costura) y paso de la espiral |
 | `PLIEGUES` | 55 | pliegues del faldón entre espinas, paralelos al contorno |
+| `PETALO_SOMBRA` / `PETALO_LUZ` / `PETALO_CONTRASTE` | casi negro / petróleo / 1,4 | degradado de cada pétalo: oscuro donde lo tapa el vecino, claro hacia su borde |
 | `PIEL_BORDE` / `FILO_LUZ` | marfil verdoso / 0,30 | canto pálido de pétalos y espinas, y cuánto emite el filo de la espina |
 | `TRASLUZ` | 0,05 | luz propia de la espina: finge la translucidez |
 | `RED` | 7 | celdas de la red fina de la espina (×2,6) |
 | `RELIEVE` | 0,010 | profundidad del mapa de normales |
 
-Medido (3.ª versión): 11 556 tris, caja 1,80 × 1,80 × 0,49 (las espinas en hoz ya no caen sobre los ejes), una
+Medido (4.ª versión): 11 556 tris, caja 1,80 × 1,80 × 0,49 (las espinas en hoz ya no caen sobre los ejes), una
 pieza, `validar-modelo.py` **APTO**. En el cliente: `assets/npcs/erizo.glb`
 + `data/npcs/erizo.json`, en el bestiario. **No está en `npc_catalog`.**
 
@@ -1413,7 +1414,9 @@ Trampas y lo que falta:
   fórmula que `punto()`. Si se cambia una, se cambia la otra, o las venas se salen de la espina.
 - **El canto de pétalos y espinas no sale de la posición:** lo marca un atributo de vértice (`borde`) que se borra
   antes de exportar; si saliera como COLOR_0, Godot teñiría el albedo con él.
+- **Los pétalos no se leían desde arriba:** láminas finas sobre un caparazón del mismo tono. Lo arregla un
+  degradado por pétalo (atributo `hoja`, 0 dentro → 1 en el borde, borrado antes de exportar) más alzado.
 - Una red de venas de Voronoi en el caparazón se lee como cristal roto (líneas rectas). Solo funciona con la
   entrada deformada por ruido (`RED_TORCIDO`) y enmascarada a trozos: así se lee como rayo.
-- **Lejos del concepto todavía:** los pétalos se leen poco desde arriba (son láminas finas sobre un caparazón del mismo tono); la translucidez de la espina y el
+- **Lejos del concepto todavía:** la translucidez de la espina y el
   reflejo del ojo son pintura, no material.

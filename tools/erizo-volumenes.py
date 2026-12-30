@@ -47,8 +47,8 @@ OJO_Z = 0.11                # centro de la esfera: asoma 0,31 sobre el plano
 # anillos de petalos del caparazon: (cuantos, radio donde nace, radio donde acaba, grados que barre,
 #                                    medio ancho, alzado del borde de fuera, desfase en grados)
 PETALOS = [
-    (6, 0.205, 0.345, 118.0, 0.070, 0.060, 0.0),
-    (8, 0.30, 0.42, 92.0, 0.070, 0.050, 20.0),
+    (6, 0.205, 0.345, 118.0, 0.070, 0.085, 0.0),
+    (8, 0.30, 0.42, 92.0, 0.070, 0.070, 20.0),
 ]
 PETALO_U, PETALO_V = 30, 4
 PETALO_FESTONES = 3         # arcos del borde de fuera; las puntas caen entre arco y arco (ala de murcielago)
@@ -134,7 +134,7 @@ def construir_cuerpo(bm, borde):
                           filas_b[j][i])).material_index = 1
 
 
-def construir_petalo(bm, borde, phi0, r0, r1, barrido, ancho, alzado):
+def construir_petalo(bm, borde, hoja, phi0, r0, r1, barrido, ancho, alzado):
     """Una escama del caparazon: hoja que nace junto al ojo y se abre en espiral, con el borde
     de fuera levantado sobre la escama siguiente."""
     arriba, abajo = [], []
@@ -152,6 +152,7 @@ def construir_petalo(bm, borde, phi0, r0, r1, barrido, ancho, alzado):
             sube = alzado * (0.30 + 0.70 * (v + 1.0) / 2.0) * sin(pi * u) ** 0.5
             fa.append(bm.verts.new((r * cos(phi), r * sin(phi), base + sube)))
             fb.append(bm.verts.new((r * cos(phi), r * sin(phi), base - 0.012)))
+            fa[-1][hoja] = (v + 1.0) / 2.0
             if b == PETALO_V:
                 fa[-1][borde] = 1.0
         arriba.append(fa)
@@ -191,10 +192,13 @@ def construir():
     # "borde" marca el filo de las espinas y el canto de fuera de cada petalo: la pintura no puede
     # sacarlo de la posicion. Se borra antes de exportar.
     borde = bm.verts.layers.float.new("borde")
+    # "hoja" va de 0 (lado de dentro del petalo, el que tapa el vecino) a 1 (su borde de fuera).
+    # El cuerpo se queda en 0: lo que asoma entre petalos es sombra.
+    hoja = bm.verts.layers.float.new("hoja")
     construir_cuerpo(bm, borde)
     for cuantos, r0, r1, barrido, ancho, alzado, desfase in PETALOS:
         for k in range(cuantos):
-            construir_petalo(bm, borde, radians(desfase) + 2 * pi * k / cuantos, r0, r1, barrido, ancho, alzado)
+            construir_petalo(bm, borde, hoja, radians(desfase) + 2 * pi * k / cuantos, r0, r1, barrido, ancho, alzado)
     construir_ojo(bm)
     bm.normal_update()
     me = bpy.data.meshes.new("Erizo")
@@ -235,6 +239,9 @@ OJO_NEBULOSA = (0.09, 0.03, 0.17)
 VENAS_RAMAS = 9.0           # ramas por unidad a lo largo de la espina
 VENA_ANCHO = 0.0055          # medio ancho de la vena central donde nace
 CHISPAS = 24.0              # densidad de los puntos de luz del caparazon
+PETALO_SOMBRA = (0.004, 0.022, 0.030)   # el petalo donde lo tapa el vecino
+PETALO_LUZ = (0.045, 0.24, 0.27)        # el petalo hacia su borde de fuera
+PETALO_CONTRASTE = 1.4      # >1 = la sombra ocupa mas ancho del petalo
 PIEL_BORDE = (0.70, 0.97, 0.90)         # el canto palido de petalos y espinas
 TRASLUZ = 0.05              # luz propia de la espina: finge la translucidez (el cliente no la tiene)
 FILO_LUZ = 0.30             # cuanto emite el filo de la espina
@@ -329,7 +336,13 @@ def _arbol(mat):
             mate("MULTIPLY", ruido(pos, 5.0), 5.0))), 0.5, 0.5)
         radial = ruido(vec(mate("MULTIPLY", k, FIBRAS), mate("MULTIPLY", s, 3.0), mate("MULTIPLY", z, 3.0)), 1.0)
         fibra = mate("ADD", mate("MULTIPLY", hoja, mate("SUBTRACT", 1.0, espina)), mate("MULTIPLY", radial, espina))
-        tono = mezcla(punta, PIEL_OSCURA, PIEL_CLARA)
+        # cada petalo lleva su degradado: sin el, el caparazon es de un solo tono y desde arriba
+        # el remolino no se lee
+        ath = N.new("ShaderNodeAttribute")
+        ath.attribute_name = "hoja"
+        luz_hoja = mate("POWER", ath.outputs["Fac"], PETALO_CONTRASTE)
+        capa = mezcla(luz_hoja, PETALO_SOMBRA, PETALO_LUZ)
+        tono = mezcla(espina, capa, mezcla(punta, PIEL_OSCURA, PIEL_CLARA))
         tono = mezcla(mate("MULTIPLY_ADD", fibra, 0.60, 0.40, tope=True), negro, tono)
         # pliegues del faldon: lineas paralelas al contorno de la estrella, entre el caparazon y el filo
         d = mate("MULTIPLY", mate("ABSOLUTE", a), 2.0)   # 0 eje de la espina, 1 valle
@@ -597,6 +610,7 @@ def main():
     reporte = "triangulos %d\ncaja       X %.3f  Y %.3f  Z %.3f\n" % (tris, *caja)
     if not SIN_TEXTURA:
         texturizar(ob, salida)
+        me.attributes.remove(me.attributes["hoja"])
         me.attributes.remove(me.attributes["borde"])    # si sale como COLOR_0, Godot tine el albedo con el
         # el pivote va al centro de la caja (el giro del cliente es sobre el origen); se mueve
         # DESPUES de hornear, porque los materiales pintan por posicion
