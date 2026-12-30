@@ -782,8 +782,8 @@ def exportar_juego(salida):
                          total - 1):
                 ocultas += 1
                 continue
-            clave = o.name if o in helices else me.materials[p.material_index].name
-            vs, fs, su = grupos.setdefault(clave, ([], [], []))
+            clave = o.name if o in helices else "Tabano"
+            vs, fs, su, mi = grupos.setdefault(clave, ([], [], [], []))
             if o in helices:
                 co = [me.vertices[i].co.copy() for i in orden]          # locales: origen en el eje
             else:
@@ -791,20 +791,24 @@ def exportar_juego(salida):
             fs.append(tuple(range(len(vs), len(vs) + len(co))))
             vs.extend(co)
             su.append(p.use_smooth)
+            mi.append(me.materials[p.material_index].name)
 
     origenes = {o.name: o.location - centro for o in helices}
-    mats = {o.name: o.data.materials[0] for o in helices}
     for o in piezas:
         bpy.data.objects.remove(o)
 
-    # 3. una malla por grupo, soldada y sin degenerados
-    tris = 0
-    for clave, (vs, fs, su) in grupos.items():
+    # 3. una malla por grupo (el cuerpo entero y cada helice), soldada y sin degenerados.
+    #    Cada cara conserva su material: el horneado lo necesita; al final queda UNO solo.
+    tris, mallas = 0, []
+    for clave, (vs, fs, su, mi) in grupos.items():
         me = bpy.data.meshes.new(clave)
         me.from_pydata([tuple(v) for v in vs], [], fs)
-        me.materials.append(mats.get(clave) or bpy.data.materials[clave])
-        for p, s in zip(me.polygons, su):
+        nombres = sorted(set(mi))
+        for n in nombres:
+            me.materials.append(bpy.data.materials[n])
+        for p, s, n in zip(me.polygons, su, mi):
             p.use_smooth = s
+            p.material_index = nombres.index(n)
         bm = bmesh.new()
         bm.from_mesh(me)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
@@ -822,9 +826,12 @@ def exportar_juego(salida):
         bm.free()
         me.set_sharp_from_angle(angle=radians(35.0))
         tris += sum(len(p.vertices) - 2 for p in me.polygons)
-        ob = bpy.data.objects.new(clave if clave in origenes else "Tabano_" + clave, me)
+        ob = bpy.data.objects.new(clave, me)
         ob.location = origenes.get(clave, (0, 0, 0))
         bpy.context.scene.collection.objects.link(ob)
+        mallas.append(ob)
+
+    texturizar(mallas, salida)
 
     # 4. marcadores: la boca de cada tobera (su punto mas trasero) y las bocas de disparo
     def marcador(nombre, pos, ancho):
@@ -852,9 +859,228 @@ def exportar_juego(salida):
     for o in bpy.data.objects:
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(salida, "tabano-07-juego.glb"),
-                              use_selection=True, export_apply=True)
+                              use_selection=True, export_apply=True,
+                              export_image_format="JPEG", export_image_quality=92)
     preparar_escena()
     renderizar(os.path.join(salida, "renders-juego"))
+
+
+# ----------------------------------------------------------------- texturas y desgaste
+TEX_LADO = 1024         # el contrato del cliente (validar-modelo.py): mapas de 1024
+TEX_MUESTRAS = 24       # muestras de Cycles al hornear (el bisel y la oclusion son de rayos)
+TEX_MARGEN = 3          # px de sangrado alrededor de cada isla
+TEX_ISLA = 0.004        # separacion entre islas de UV (fraccion del atlas)
+BISEL_HORNEADO = 0.025  # radio del bisel que se hornea al mapa de normales (unidades del modelo)
+FILO_ANCHO = 0.03       # hasta donde llega el desgaste desde una arista
+
+# Por material: color, metal, rugosidad · lo que asoma en el filo (color, metal, rugosidad) ·
+# cuanto se gasta el filo · desconchones (0..1) · mugre en los rincones (0..1)
+DESGASTE = {
+    "Pintura":  ((0.30, 0.02, 0.035), 0.30, 0.45, (0.55, 0.53, 0.50), 1.0, 0.32, 1.0, 1.0, 0.50),
+    "Titanio":  ((0.42, 0.41, 0.40), 0.90, 0.42, (0.78, 0.77, 0.75), 1.0, 0.22, 0.7, 0.0, 0.60),
+    "Grafito":  ((0.045, 0.045, 0.05), 0.60, 0.55, (0.24, 0.24, 0.25), 0.9, 0.35, 0.8, 0.0, 0.30),
+    "Panel":    ((0.10, 0.10, 0.11), 0.70, 0.45, (0.36, 0.36, 0.37), 0.9, 0.30, 0.8, 0.0, 0.40),
+    "Interior": ((0.01, 0.01, 0.012), 0.20, 0.80, (0.03, 0.03, 0.03), 0.2, 0.80, 0.2, 0.0, 0.0),
+    "Emision":  ((0.0, 0.0, 0.0), 0.0, 0.50, (0.0, 0.0, 0.0), 0.0, 0.50, 0.0, 0.0, 0.0),
+}
+EMISION_COLORES = ((1.0, 0.16, 0.02), (1.0, 0.45, 0.12))    # del fondo de la lama a su nucleo
+
+
+def _nodos_desgaste(mat):
+    """Rehace el material como arbol procedural y devuelve sus salidas por pase de horneado."""
+    color, metal, rug, c_filo, m_filo, r_filo, gan, desc, mugre = DESGASTE[mat.name]
+    N, L = mat.node_tree.nodes, mat.node_tree.links
+    N.clear()
+
+    def rgba(c):
+        return (c[0], c[1], c[2], 1.0)
+
+    def pon(entrada, v):
+        if isinstance(v, bpy.types.NodeSocket):
+            L.new(v, entrada)
+        else:
+            entrada.default_value = v
+
+    def mate(op, a, b=0.0, c=0.0, tope=False):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        n.use_clamp = tope
+        for entrada, v in zip(n.inputs, (a, b, c)):
+            pon(entrada, v)
+        return n.outputs[0]
+
+    def mezcla_color(f, a, b):
+        n = N.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        pon(n.inputs[0], f)
+        pon(n.inputs[6], a)
+        pon(n.inputs[7], b)
+        return n.outputs[2]
+
+    def mezcla(f, a, b):
+        n = N.new("ShaderNodeMix")
+        n.data_type = "FLOAT"
+        pon(n.inputs[0], f)
+        pon(n.inputs[2], a)
+        pon(n.inputs[3], b)
+        return n.outputs[0]
+
+    coord = N.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def ruido(escala):
+        n = N.new("ShaderNodeTexNoise")
+        L.new(coord, n.inputs["Vector"])
+        n.inputs["Scale"].default_value = escala
+        n.inputs["Detail"].default_value = 4.0
+        return n.outputs[0]
+
+    fino, medio, grande = ruido(45.0), ruido(9.0), ruido(2.2)
+
+    # FILO: donde la normal redondeada del bisel se aparta de la normal de la cara
+    geo = N.new("ShaderNodeNewGeometry")
+    bisel = N.new("ShaderNodeBevel")
+    bisel.samples = 6
+    bisel.inputs["Radius"].default_value = FILO_ANCHO
+    punto = N.new("ShaderNodeVectorMath")
+    punto.operation = "DOT_PRODUCT"
+    L.new(bisel.outputs[0], punto.inputs[0])
+    L.new(geo.outputs["Normal"], punto.inputs[1])
+    filo = mate("MULTIPLY", mate("SUBTRACT", 1.0, punto.outputs["Value"]), 10.0, tope=True)
+
+    # RINCON: oclusion ambiental (1 = abierto)
+    oclusion = N.new("ShaderNodeAmbientOcclusion")
+    oclusion.samples = 8
+    oclusion.inputs["Distance"].default_value = 0.30
+    rincon = mate("MULTIPLY", mate("SUBTRACT", 1.0, oclusion.outputs["AO"]), 1.6, tope=True)
+
+    # desgaste = filo roido por el ruido fino + desconchones sueltos (solo la pintura)
+    desgaste = mate("MULTIPLY", mate("MULTIPLY", filo, gan), mate("MULTIPLY_ADD", fino, 1.1, 0.3))
+    if desc > 0.0:
+        suelto = mate("MULTIPLY", mate("GREATER_THAN", medio, 0.70), mate("GREATER_THAN", fino, 0.48))
+        desgaste = mate("ADD", desgaste, mate("MULTIPLY", suelto, desc))
+    desgaste = mate("MINIMUM", desgaste, 1.0)
+
+    # mugre: oscurece los rincones y mancha a gran escala
+    brillo = mate("MULTIPLY", mate("SUBTRACT", 1.0, mate("MULTIPLY", rincon, mugre)),
+                  mate("MULTIPLY_ADD", grande, 0.30, 0.70), tope=True)
+    sucio = mezcla_color(brillo, (0.0, 0.0, 0.0, 1.0), rgba(color))
+    rug_sucia = mate("ADD", mate("MULTIPLY_ADD", rincon, 0.25 * min(1.0, mugre * 2.0), rug),
+                     mate("MULTIPLY_ADD", grande, 0.20, -0.10), tope=True)
+
+    combinar = N.new("ShaderNodeCombineColor")
+    combinar.inputs[0].default_value = 1.0
+    pon(combinar.inputs[1], mezcla(desgaste, rug_sucia, r_filo))
+    pon(combinar.inputs[2], mezcla(desgaste, metal, m_filo))
+
+    # normal horneada: el bisel que el asset de juego ya no tiene en la malla
+    bisel_n = N.new("ShaderNodeBevel")
+    bisel_n.samples = 8
+    bisel_n.inputs["Radius"].default_value = BISEL_HORNEADO
+
+    emision = N.new("ShaderNodeEmission")
+    bsdf = N.new("ShaderNodeBsdfPrincipled")
+    L.new(bisel_n.outputs[0], bsdf.inputs["Normal"])
+    salida = N.new("ShaderNodeOutputMaterial")
+    imagen = N.new("ShaderNodeTexImage")
+    N.active = imagen
+    emis = (mezcla_color(fino, rgba(EMISION_COLORES[0]), rgba(EMISION_COLORES[1]))
+            if mat.name == "Emision" else (0.0, 0.0, 0.0, 1.0))
+    return {"base_color": mezcla_color(desgaste, sucio, rgba(c_filo)),
+            "metallic_roughness": combinar.outputs[0], "emissive": emis,
+            "_emision": emision, "_bsdf": bsdf, "_salida": salida, "_imagen": imagen, "_links": L}
+
+
+def texturizar(mallas, salida):
+    """UV de todas las mallas en UN atlas, cuatro mapas horneados y un solo material final."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = TEX_MUESTRAS
+    sc.cycles.use_denoising = False
+
+    # 1. UV: proyeccion por angulo sobre todas las mallas a la vez (comparten el atlas)
+    for o in bpy.data.objects:
+        o.select_set(o in mallas)
+    bpy.context.view_layer.objects.active = mallas[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=radians(66.0), island_margin=0.0)
+    # el empaquetado de smart_project deja el atlas a un tercio (medido: 34 % de ocupacion);
+    # se reempaqueta por la forma real de cada isla
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin=TEX_ISLA, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    # 2. materiales procedurales y horneado, pase por pase
+    arboles = {m.name: _nodos_desgaste(m) for m in bpy.data.materials if m.name in DESGASTE}
+    imagenes = {}
+    for pase, tipo, espacio, relleno in (
+            ("base_color", "EMIT", "sRGB", (0.1, 0.1, 0.1, 1.0)),
+            ("metallic_roughness", "EMIT", "Non-Color", (1.0, 0.6, 0.0, 1.0)),
+            ("emissive", "EMIT", "sRGB", (0.0, 0.0, 0.0, 1.0)),
+            ("normal", "NORMAL", "Non-Color", (0.5, 0.5, 1.0, 1.0))):
+        # el nombre de la imagen es el sufijo del archivo que Godot extrae: tabano_<pase>.jpg
+        img = bpy.data.images.new(pase, TEX_LADO, TEX_LADO, alpha=False)
+        img.generated_color = relleno
+        img.colorspace_settings.name = espacio
+        imagenes[pase] = img
+        for a in arboles.values():
+            L = a["_links"]
+            a["_imagen"].image = img
+            if tipo == "NORMAL":
+                L.new(a["_bsdf"].outputs[0], a["_salida"].inputs[0])
+                continue
+            entrada = a["_emision"].inputs[0]
+            for viejo in list(entrada.links):
+                L.remove(viejo)
+            if isinstance(a[pase], bpy.types.NodeSocket):
+                L.new(a[pase], entrada)
+            else:
+                entrada.default_value = a[pase]
+            L.new(a["_emision"].outputs[0], a["_salida"].inputs[0])
+        for o in mallas:
+            for otro in bpy.data.objects:
+                otro.select_set(otro is o)
+            bpy.context.view_layer.objects.active = o
+            if tipo == "NORMAL":
+                bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=TEX_MARGEN,
+                                    use_clear=False)
+            else:
+                bpy.ops.object.bake(type="EMIT", margin=TEX_MARGEN, use_clear=False)
+        # el exportador glTF nombra la imagen por su ARCHIVO, y Godot la extrae como
+        # <glb>_<archivo>: con "base_color.png" sale tabano_base_color.jpg, como la Phoenix
+        img.filepath_raw = os.path.join(salida, "texturas", "%s.png" % pase)
+        img.file_format = "PNG"
+        os.makedirs(os.path.dirname(img.filepath_raw), exist_ok=True)
+        img.save()
+        print("horneado", pase)
+
+    # 3. un solo material con los cuatro mapas
+    final = bpy.data.materials.new("Tabano")
+    final.use_nodes = True
+    N, L = final.node_tree.nodes, final.node_tree.links
+    bsdf = N["Principled BSDF"]
+
+    def mapa(pase):
+        n = N.new("ShaderNodeTexImage")
+        n.image = imagenes[pase]
+        return n
+
+    L.new(mapa("base_color").outputs[0], bsdf.inputs["Base Color"])
+    separar = N.new("ShaderNodeSeparateColor")
+    L.new(mapa("metallic_roughness").outputs[0], separar.inputs[0])
+    L.new(separar.outputs[1], bsdf.inputs["Roughness"])
+    L.new(separar.outputs[2], bsdf.inputs["Metallic"])
+    normal = N.new("ShaderNodeNormalMap")
+    L.new(mapa("normal").outputs[0], normal.inputs["Color"])
+    L.new(normal.outputs[0], bsdf.inputs["Normal"])
+    L.new(mapa("emissive").outputs[0], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = 1.0
+    for o in mallas:
+        for p in o.data.polygons:
+            p.material_index = 0
+        o.data.materials.clear()
+        o.data.materials.append(final)
 
 
 main()

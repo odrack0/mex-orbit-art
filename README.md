@@ -1200,4 +1200,42 @@ triángulos «nunca visibles» (tope 5 %) está sin resolver — la auditoría m
 ventana (`GPU_fence_signal`); el script renderiza con Cycles en CPU (~12 s las cinco vistas). Y
 `bm.verts.index_update()` después de soldar, antes de fiarse de un índice.
 
-Sin texturas ni desgaste todavía: los materiales son colores planos.
+### Texturas y desgaste (29-dic-2026, noche)
+
+`JUEGO=1` ahora también viste la nave, sin salir del script (`texturizar()`):
+
+1. **UV automáticas** del cuerpo y las cuatro hélices en UN atlas (`smart_project` a 66° y reempaquetado por
+   la forma real de cada isla).
+2. **Materiales procedurales** por pieza (`_nodos_desgaste`): el filo se detecta con el nodo Bevel (donde la
+   normal redondeada se aparta de la de la cara), los rincones con oclusión ambiental, y tres ruidos en
+   coordenadas de objeto (fino, medio, grande) roen el filo, sueltan desconchones en la pintura y manchan.
+3. **Cuatro mapas horneados a 1024** con Cycles: `base_color`, `metallic_roughness`, `emissive` y `normal`
+   (el normal lleva el bisel que la malla de juego ya no tiene). Quedan en `texturas/` como PNG y dentro del
+   GLB como JPEG.
+4. **Un solo material** al final (`Tabano`): el cuerpo pasa de seis mallas a una, y el GLB de 10 piezas a 5.
+
+| Dial | Valor | Qué mueve |
+|---|---|---|
+| `TEX_LADO` | 1024 | lado de los mapas (el contrato del cliente) |
+| `TEX_MUESTRAS` | 24 | muestras de Cycles al hornear (bisel y oclusión son de rayos) |
+| `TEX_MARGEN` / `TEX_ISLA` | 3 px / 0,004 | sangrado y separación entre islas |
+| `BISEL_HORNEADO` | 0,025 | radio del bisel que va al mapa de normales |
+| `FILO_ANCHO` | 0,03 | hasta dónde llega el desgaste desde una arista |
+| `DESGASTE` | tabla por material | color, metal y rugosidad; lo que asoma en el filo; cuánto se gasta; desconchones; mugre |
+| `EMISION_COLORES` | naranja rojizo → ámbar | color de las lamas de luz |
+
+Medido: 9 996 tris, 5 mallas, 4 mapas de 1024 (~16 MB de VRAM sin comprimir), GLB de 1,2 MB, `validar-modelo.py`
+**APTO**. El horneado añade ~40 s a la exportación. En la norma low-poly siguen los cuatro errores de antes
+(ninguno es de textura) y aparece un aviso nuevo: **ocupación de UV 0,44** contra 0,75 pedido — son 150 piezas
+pequeñas y las islas salen diminutas; `smart_project` solo daba 0,34. Subirla pide costuras a mano por pieza.
+
+Trampas:
+
+- **El nombre de la textura en Godot sale del ARCHIVO de la imagen**, no del nombre del datablock: guardar
+  `texturas/base_color.png` da `tabano_base_color.jpg` en el cliente; con `tabano_base_color.png` salía
+  `tabano_tabano_base_color.jpg`.
+- **Al cambiar los nombres de las texturas hay que borrar `tabano.glb.import` y su caché** en
+  `.godot/imported/` antes de reimportar: Godot conserva la importación vieja y el modelo no carga
+  («Resource file not found» en cascada).
+- El desgaste es **procedural y uniforme**: no sabe dónde roza la nave de verdad. Los números de casco, las
+  franjas de aviso y los rótulos de la lámina de texturas no están.
