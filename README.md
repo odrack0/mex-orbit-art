@@ -1395,12 +1395,24 @@ sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de
 | `PETALO_SOMBRA` / `PETALO_LUZ` / `PETALO_CONTRASTE` | casi negro / petróleo / 1,4 | degradado de cada pétalo: oscuro donde lo tapa el vecino, claro hacia su borde |
 | `PIEL_BORDE` / `FILO_LUZ` | marfil verdoso / 0,30 | canto pálido de pétalos y espinas, y cuánto emite el filo de la espina |
 | `TRASLUZ` | 0,05 | luz propia de la espina: finge la translucidez |
+| `VENA_HALO` / `RAMA_HALO` / `HALO_LUZ` | 0,050 / 0,30 / 0,70 | resplandor de las venas de la espina: medio ancho del de la vena central, ancho del de las ramas (fracción del hueco entre dos) y cuánto emite |
+| `CHISPA_HALO` / `CHISPA_LUZ` | 0,42 / 0,80 | resplandor de cada chispa del caparazón: radio (fracción de su celda) y cuánto emite |
+| `PETALO_FILO_LUZ` | 0,55 | cuánto emite el canto de fuera de cada pétalo: dibuja el remolino con luz |
+| `APAGAR` | 0,80 | cuánto se oscurece el color base donde hay luz |
 | `RED` | 7 | celdas de la red fina de la espina (×2,6) |
 | `RELIEVE` | 0,010 | profundidad del mapa de normales |
 
 Medido (4.ª versión): 11 556 tris, caja 1,80 × 1,80 × 0,49 (las espinas en hoz ya no caen sobre los ejes), una
 pieza, `validar-modelo.py` **APTO**. En el cliente: `assets/npcs/erizo.glb`
 + `data/npcs/erizo.json`, en el bestiario. En `npc_catalog` desde la migración `2026.12.29.5` (6 en el 1-1, números provisionales).
+
+**La bioluminiscencia a tamaño de juego (30-dic-2026).** El mapa emisivo existía desde la 1.ª versión y en el
+juego no se veía: a 180 px el bicho mide ~90 px por unidad, así que la vena (0,0055 de medio ancho) y la chispa
+(0,0046 de radio) son de **medio píxel** y el mipmap se las come. Lo que llega al juego es un resplandor ancho y
+suave con la misma forma que la línea (los `*_HALO`); la línea fina se queda para la vista de cerca. Y el color
+base se apaga donde hay luz (`APAGAR`): pintada de cian claro, la vena la encendía el sol con la emisión a cero y
+el pulso no cambiaba nada. Medido en el bestiario (alta): el MOVIMIENTO del Erizo pasó de 0,012–0,038 a 0,055,
+y entre los dos fotogramas se ve encenderse y apagarse.
 
 Norma low-poly (`--type=npc_normal --screen-size 180`): **1 error**, triángulos nunca visibles 32,6 % (el cuerpo
 bajo los pétalos y el ojo, y los pétalos solapados), y aviso de triángulos (11 556 contra 2 000–4 000).

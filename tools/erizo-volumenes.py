@@ -245,6 +245,17 @@ PETALO_CONTRASTE = 1.4      # >1 = la sombra ocupa mas ancho del petalo
 PIEL_BORDE = (0.70, 0.97, 0.90)         # el canto palido de petalos y espinas
 TRASLUZ = 0.05              # luz propia de la espina: finge la translucidez (el cliente no la tiene)
 FILO_LUZ = 0.30             # cuanto emite el filo de la espina
+# --- bioluminiscencia que se lee a tamano de juego. A 180 px el bicho mide ~90 px por unidad: la vena
+# (0,0055 de medio ancho) y la chispa (0,0046 de radio) son de MEDIO PIXEL, y el mipmap se las come.
+# Lo que se ve en el juego es el halo; la linea fina queda para la vista de cerca.
+VENA_HALO = 0.050           # medio ancho del resplandor de la vena central, donde nace (unidades del modelo)
+RAMA_HALO = 0.30            # ancho del resplandor de las ramas, en fraccion del hueco entre dos ramas
+HALO_LUZ = 0.70             # cuanto emite el resplandor de las venas de la espina (0 = solo la linea)
+CHISPA_HALO = 0.42          # radio del resplandor de cada chispa, en fraccion de su celda (la chispa es 0,11)
+CHISPA_LUZ = 0.80           # cuanto emite ese resplandor
+PETALO_FILO_LUZ = 0.55      # cuanto emite el canto de fuera de cada petalo: dibuja el remolino con luz
+APAGAR = 0.80               # cuanto se oscurece el color base donde hay luz: si no, el sol enciende
+                            # la vena con la emision a cero y el pulso no se ve
 FIBRA_HOJA = 26             # fibras que recorren el caparazon en espiral (entero: cierra la vuelta sin costura)
 PETALO_PASO = 0.085         # radio que gana la espiral por radian: el de los petalos (r1-r0)/barrido
 PLIEGUES = 55.0             # pliegues del faldon entre espinas, paralelos al contorno
@@ -409,12 +420,33 @@ def _arbol(mat):
                       mate("GREATER_THAN", ruido(pos, 2.5), 0.36))
         chispa = mate("MULTIPLY", chispa, mate("SUBTRACT", 1.0, mate("MULTIPLY", punta, 0.7)))
         luz = mate("MAXIMUM", vena, chispa)
+        # resplandores: la misma forma que la linea, pero ancha y suave (es lo que llega al juego)
+        en_espina = rampa(s, 0.40, 0.50)
+        halo_centro = mate("SUBTRACT", 1.0, rampa(mate("DIVIDE", dist, mate(
+            "MULTIPLY", mate("SUBTRACT", 1.15, s), VENA_HALO)), 0.0, 1.0))
+        halo_rama = mate("MULTIPLY", mate("SUBTRACT", 1.0, rampa(espiga, 0.02, RAMA_HALO)),
+                         mate("SUBTRACT", 1.0, rampa(mate("DIVIDE", dist, mate(
+                             "MULTIPLY", mate("SUBTRACT", 1.0, s), 0.20)), 0.6, 1.0)))
+        halo = mate("MULTIPLY", mate("MAXIMUM", mate("POWER", halo_centro, 1.6),
+                                     mate("MULTIPLY", halo_rama, 0.55)), en_espina)
+        celda_chispa = N.new("ShaderNodeTexVoronoi")
+        celda_chispa.feature = "F1"
+        L.new(pos, celda_chispa.inputs["Vector"])
+        celda_chispa.inputs["Scale"].default_value = CHISPAS
+        halo_chispa = mate("POWER", mate("SUBTRACT", 1.0, rampa(celda_chispa.outputs["Distance"], 0.0, CHISPA_HALO)), 2.0)
+        halo_chispa = mate("MULTIPLY", halo_chispa, mate("MULTIPLY", rampa(ruido(pos, 2.5), 0.30, 0.42),
+                                                         mate("SUBTRACT", 1.0, mate("MULTIPLY", punta, 0.7))))
+        canto = mate("MULTIPLY", filo, mate("SUBTRACT", 1.0, espina))      # el borde de fuera de los petalos
         base = mezcla(mate("MULTIPLY", red_fina, 0.22), tono, PIEL_BORDE)
-        base = mezcla(mate("MULTIPLY", vena, 0.75), base, VENA)
-        base = mezcla(chispa, base, LUZ)
         base = mezcla(mate("MULTIPLY", filo, mate("MULTIPLY_ADD", espina, 0.20, 0.65)), base, PIEL_BORDE)
+        # donde hay luz, el color base se apaga: la vena la pinta la emision, no el sol
+        base = mezcla(mate("MULTIPLY", mate("MAXIMUM", luz, mate("MULTIPLY", canto, PETALO_FILO_LUZ)), APAGAR),
+                      base, [c * 0.5 for c in PIEL_OSCURA])
         emite = mezcla(mate("MULTIPLY", punta, TRASLUZ), negro, PIEL_CLARA)
         emite = mezcla(mate("MULTIPLY", mate("MULTIPLY", filo, espina), FILO_LUZ), emite, LUZ)
+        emite = mezcla(mate("MULTIPLY", canto, PETALO_FILO_LUZ), emite, LUZ)
+        emite = mezcla(mate("MULTIPLY", halo, HALO_LUZ), emite, LUZ)
+        emite = mezcla(mate("MULTIPLY", halo_chispa, CHISPA_LUZ), emite, LUZ)
         emite = mezcla(luz, emite, mezcla(vena, LUZ, VENA))
         rug = mate("MULTIPLY_ADD", punta, -0.22, 0.38)
         altura = mate("ADD", mate("ADD", mate("MULTIPLY", fibra, 0.35), mate("MULTIPLY", vena, 0.8)),
