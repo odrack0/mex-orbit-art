@@ -28,15 +28,20 @@ SIN_TEXTURA = os.environ.get("SIN_TEXTURA") == "1"
 # viga: secciones (y, centro en x, medio ancho, z de abajo, z de arriba, chaflan)
 CASCO = [(0.36, 0.0, 0.385, -0.090, 0.080, 0.055), (-0.78, 0.0, 0.405, -0.095, 0.085, 0.055),
          (-0.90, 0.0, 0.350, -0.085, 0.075, 0.050)]
-PINZA = [(0.34, 0.255, 0.150, -0.085, 0.075, 0.045), (0.66, 0.250, 0.135, -0.075, 0.058, 0.040),
-         (0.88, 0.225, 0.085, -0.055, 0.032, 0.028), (1.00, 0.195, 0.012, -0.022, -0.002, 0.004)]
+# la pinza lleva un ESCALON: entre y = 0.60 y 0.62 pierde ancho por fuera de golpe
+PINZA = [(0.34, 0.255, 0.150, -0.085, 0.075, 0.045), (0.60, 0.255, 0.145, -0.080, 0.066, 0.042),
+         (0.62, 0.235, 0.115, -0.072, 0.054, 0.038), (0.88, 0.215, 0.075, -0.055, 0.032, 0.028),
+         (1.00, 0.195, 0.012, -0.022, -0.002, 0.004)]
+PINZA_PLACA = [(0.055, 0.135, 0.035, -0.040), (0.055, 0.135, 0.035, 0.088), (0.034, 0.105, 0.024, 0.108)]
+PINZA_PLACA_POS = (0.362, 0.475)    # la placa de blindaje sobre el canto de fuera, hasta el escalon
 # bloque: niveles (medio ancho, medio largo, chaflan, z) de abajo arriba
 MODULO = [(0.148, 0.165, 0.045, 0.060), (0.148, 0.165, 0.045, 0.150), (0.116, 0.133, 0.036, 0.205)]
 MODULO_X = 0.207                    # distancia de cada fila de modulos al eje
 MODULO_Y = (0.035, -0.315, -0.665)  # los tres de cada lado
 HOMBRO = [(0.150, 0.075, 0.040, 0.020), (0.150, 0.075, 0.040, 0.115), (0.120, 0.050, 0.030, 0.145)]
 HOMBRO_POS = (0.245, 0.335)         # donde la pinza entra en el casco
-ALETA = [(0.050, 0.150, 0.035, -0.050), (0.050, 0.150, 0.035, 0.050), (0.030, 0.125, 0.025, 0.075)]
+ALETA = [(0.055, 0.150, 0.035, -0.078), (0.055, 0.150, 0.035, 0.045), (0.032, 0.118, 0.025, 0.078)]
+INCLINA = -0.9                      # placas de costado y de pinza: cuanto se van a popa al subir (y por z)
 ALETA_X = 0.440
 ALETA_Y = (0.120, -0.240, -0.600)
 CANAL = [(0.034, 0.570, 0.010, 0.070), (0.034, 0.570, 0.010, 0.100)]     # la tira de luz
@@ -87,10 +92,12 @@ def loft(bm, C, mat, anillos):
     bm.faces.new(filas[-1]).material_index = mat
 
 
-def bloque(bm, C, mat, cx, cy, niveles):
-    """Octagonos horizontales apilados. fu, fv = posicion dentro del bloque (-1..1 en su base)."""
-    a0, b0 = niveles[0][0], niveles[0][1]
-    loft(bm, C, mat, [[(Vector((cx + dx, cy + dy, z)), dx / a0, dy / b0) for dx, dy in octagono(a, b, c)]
+def bloque(bm, C, mat, cx, cy, niveles, inclina=0.0):
+    """Octagonos horizontales apilados. fu, fv = posicion dentro del bloque (-1..1 en su base).
+    inclina: cuanto se desplaza en Y por unidad de altura (la placa sale en paralelogramo de perfil)."""
+    a0, b0, z0 = niveles[0][0], niveles[0][1], niveles[0][3]
+    loft(bm, C, mat, [[(Vector((cx + dx, cy + dy + inclina * (z - z0), z)), dx / a0, dy / b0)
+                       for dx, dy in octagono(a, b, c)]
                       for a, b, c, z in niveles])
 
 
@@ -117,7 +124,8 @@ def construir():
         for y in MODULO_Y:
             bloque(bm, C, M_BLINDAJE, sx * MODULO_X, y, MODULO)
         for y in ALETA_Y:
-            bloque(bm, C, M_PLACA, sx * ALETA_X, y, ALETA)
+            bloque(bm, C, M_PLACA, sx * ALETA_X, y, ALETA, INCLINA)
+        bloque(bm, C, M_PLACA, sx * PINZA_PLACA_POS[0], PINZA_PLACA_POS[1], PINZA_PLACA, INCLINA)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
@@ -154,12 +162,11 @@ RELIEVE = 0.006
 
 VERDE_SOMBRA = (0.006, 0.040, 0.004)    # el blindaje
 VERDE = (0.018, 0.120, 0.008)
-CANTO_SOMBRA = (0.040, 0.050, 0.036)     # los chaflanes: metal gris tostado
-CANTO = (0.105, 0.125, 0.090)
+CANTO_SOMBRA = (0.018, 0.026, 0.016)     # los chaflanes: metal gris tostado
+CANTO = (0.055, 0.072, 0.048)
 PIZARRA = (0.008, 0.014, 0.022)         # el lomo del casco y de las pinzas
 PIZARRA_CLARA = (0.022, 0.036, 0.052)
 LUZ = (0.16, 1.00, 0.00)                # lo que emite: rombos, canal, rendijas y toberas
-BISEL = 0.80                # desde donde el bloque se pinta como canto (fraccion de su medio lado)
 ROCE = 0.72                 # umbral del ruido: menos = mas pintura rozada
 ROMBO = (0.36, 0.62)        # medio ancho y medio largo del nucleo, en fraccion del modulo
 ROMBO_LUZ = 1.0
@@ -264,7 +271,7 @@ def _arbol(mat):
         altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.2), rendija)
     elif mat.name in ("Blindaje", "Placa"):
         au, av = mate("ABSOLUTE", u), mate("ABSOLUTE", v)
-        bisel = y_(mate("GREATER_THAN", mate("MAXIMUM", au, av), BISEL), no_lomo)
+        bisel = chaflan     # el canto de metal va SOLO en las caras inclinadas; las verticales son blindaje
         base = mezcla(o_(bisel, roce), verde, canto)
         if mat.name == "Blindaje":
             d = mate("ADD", mate("DIVIDE", au, ROMBO[0]), mate("DIVIDE", av, ROMBO[1]))
@@ -275,7 +282,7 @@ def _arbol(mat):
             # facetas: mas luz en el centro del rombo
             emite = mezcla(mate("MULTIPLY", rombo, mate("MULTIPLY_ADD", d, -0.45 * ROMBO_LUZ, ROMBO_LUZ)), negro, LUZ)
             altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.15), engaste)
-        metal = mate("MULTIPLY", bisel, 0.4)
+        metal = mate("MULTIPLY", bisel, 0.2)
     elif mat.name == "Luz":
         base = (0.015, 0.04, 0.002)
         emite = LUZ

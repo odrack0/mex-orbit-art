@@ -40,12 +40,13 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Tenaza-11
 
-- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
-- [ ] **Los cantos siguen pálidos en el juego.** Ya se oscurecieron una vez; el sol los aclara igual. Diales:
-  `CANTO`, `CANTO_SOMBRA` y `BISEL` en `tools/tenaza-volumenes.py`.
-- [ ] **Falta detalle de la lámina.** Las pinzas son lisas (sin el escalón ni las placas del concepto) y el
-  costado no tiene las placas inclinadas de la vista lateral. Hay margen: 1 004 triángulos contra 2 000–4 000.
-- [ ] **Error de la norma low-poly.** 8,3 % de triángulos nunca visibles (bases de los bloques dentro del casco).
+- [ ] **Dictamen del parecido.** 2.ª versión (escalón y placa en las pinzas, costados inclinados, cantos
+  oscuros), solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Sigue lejos del detalle de la lámina.** Faltan el lomo hundido de las pinzas con su reborde, las juntas
+  de panel y los tornillos. Hay margen: 1 124 triángulos contra 2 000–4 000.
+- [ ] **El lima amarillea en el pico del pulso.** Menos que antes, pero el canal y las toberas aún tiran a
+  amarillo. Dial: `LUZ` en `tools/tenaza-volumenes.py`, o bajar `max_intensity` en la ficha del cliente.
+- [ ] **Error de la norma low-poly.** 9,0 % de triángulos nunca visibles (bases de los bloques dentro del casco).
 - [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
 
 ### Tábano-07

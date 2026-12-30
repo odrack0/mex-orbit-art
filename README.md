@@ -1557,22 +1557,23 @@ Todo sale de **un contorno**, el octágono (un rectángulo con las esquinas en c
 | `viga()` | octágonos verticales barridos a lo largo de Y | el casco y las dos pinzas |
 
 La pintura decide por la **normal** de la cara qué es cada cosa (lomo, chaflán o costado) y por los atributos
-`fu`/`fv` de cada bloque dónde van el bisel y el rombo. Así el canto de metal cae solo en los chaflanes, sin UV
+`fu`/`fv` de cada bloque dónde va el rombo. Así el canto de metal cae solo en los chaflanes, sin UV
 a mano.
 
 | dial | valor | qué mueve |
 |---|---|---|
-| `CASCO` / `PINZA` | secciones (y, x, medio ancho, z abajo, z arriba, chaflán) | el casco y cada pinza; la x de `PINZA` es cuánto se abren |
+| `CASCO` / `PINZA` | secciones (y, x, medio ancho, z abajo, z arriba, chaflán) | el casco y cada pinza; la x de `PINZA` es cuánto se abren, y el salto entre y = 0,60 y 0,62 es su escalón |
+| `PINZA_PLACA` / `PINZA_PLACA_POS` | ver script | la placa de blindaje sobre el canto de fuera de cada pinza, hasta el escalón |
+| `INCLINA` | −0,9 | cuánto se van a popa al subir las placas de costado y de pinza (de perfil salen en paralelogramo) |
 | `MODULO` / `MODULO_X` / `MODULO_Y` | ver script | los seis módulos blindados: perfil, distancia al eje y sus tres posiciones |
 | `HOMBRO` / `HOMBRO_POS` | ver script | la placa donde la pinza entra en el casco |
 | `ALETA` / `ALETA_X` / `ALETA_Y` | ver script | las tres placas de cada costado |
 | `CANAL` / `CANAL_Y` / `RIEL` / `RIEL_X` | ver script | la tira de luz central y los raíles que la flanquean |
 | `MOTOR` / `MOTOR_Y` / `TOBERA` / `TOBERA_POS` / `REJA` / `REJA_POS` | ver script | el bloque de popa, sus dos bocas y las rejas de luz de encima |
 | `VERDE_SOMBRA` / `VERDE` | (0,006 0,040 0,004) / (0,018 0,120 0,008) | el blindaje |
-| `CANTO_SOMBRA` / `CANTO` | (0,040 0,050 0,036) / (0,105 0,125 0,090) | el metal de los chaflanes |
+| `CANTO_SOMBRA` / `CANTO` | (0,018 0,026 0,016) / (0,055 0,072 0,048) | el metal de los chaflanes |
 | `PIZARRA` / `PIZARRA_CLARA` | (0,008 0,014 0,022) / (0,022 0,036 0,052) | el lomo del casco y de las pinzas |
 | `LUZ` | (0,16 1,00 0,00) | lo que emite |
-| `BISEL` | 0,80 | desde dónde el bloque se pinta como canto |
 | `ROCE` | 0,72 | umbral de la pintura rozada (menos = más roce) |
 | `ROMBO` / `ROMBO_LUZ` | (0,36 0,62) / 1,0 | medio ancho y medio largo del núcleo, y cuánto emite |
 | `RENDIJAS` / `RENDIJA_Z` / `RENDIJA_LUZ` | 16 / (−0,050 −0,012) / 0,9 | las rendijas de luz de los costados |
@@ -1582,7 +1583,11 @@ a mano.
 blancos y la pizarra marrón por el sol cálido. Se bajó el rojo de la luz, se oscurecieron los cantos a menos de
 la mitad y la pizarra se llevó hacia el azul.
 
-Medido: 1 004 tris, caja 0,98 × 2,01 × 0,30, una pieza, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,029). **Sin alta en
+Segunda pasada (misma fecha): escalón en las pinzas, placa de blindaje sobre cada una, placas de costado
+inclinadas y más altas, y cantos a la mitad de claros. El canto pasó a pintarse **solo en las caras inclinadas**:
+antes cubría también las verticales de cada bloque (el dial `BISEL`, retirado) y el bicho se leía gris.
+
+Medido (2.ª versión): 1 124 tris, caja 0,99 × 2,01 × 0,30, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/tenaza.glb` + `data/npcs/tenaza.json`, en el bestiario (MOVIMIENTO 0,030). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
-8,3 % (las bases de los bloques, hundidas en el casco); queda por debajo del rango de triángulos (2 000–4 000).
+9,0 % (las bases de los bloques, hundidas en el casco); queda por debajo del rango de triángulos (2 000–4 000).
