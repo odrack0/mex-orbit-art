@@ -1474,8 +1474,8 @@ puestos y que se borran antes de exportar: `fu` (a lo largo de la pieza), `fv` (
 | `PLACA_METAL` / `PLACA_RUGOSO`, `ALA_METAL` / `ALA_RUGOSO` | 0,20 / 0,60, 0,10 / 0,75 | material |
 
 Medido (2.ª versión, placas más anchas y cresta alta): 7 252 tris, caja 1,08 × 2,02 × 0,87, una pieza, `validar-modelo.py` **APTO**. En el
-cliente: `assets/npcs/falce.glb` + `data/npcs/falce.json`, en el bestiario (MOVIMIENTO 0,020). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
+cliente: `assets/npcs/falce.glb` + `data/npcs/falce.json`, en el bestiario (MOVIMIENTO 0,020). En
+`npc_catalog` desde la migración `2026.12.30.1` (4 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
 15,6 % (las placas montadas unas sobre otras), y avisos de triángulos (7 252 contra 2 000–4 000) y de piezas.
 
 Trampas, las tres medidas:
