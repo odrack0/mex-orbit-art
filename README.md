@@ -1384,7 +1384,7 @@ sector de espina y distancia al eje de la espina) y se hornean a cuatro mapas de
 
 | Dial | Valor | Qué mueve |
 |---|---|---|
-| `PIEL_OSCURA` / `PIEL_CLARA` | azul petróleo / verde agua | caparazón y punta de la espina |
+| `PIEL_OSCURA` / `PIEL_CLARA` | azul petróleo / verde petróleo (0,085 0,34 0,35) | caparazón y punta de la espina. La espina era verde agua (0,26 0,70 0,64) hasta el 30-dic-2026: tan clara competía con sus venas, y lo que tiene que leerse como luz es la vena |
 | `VENA` / `LUZ` | cian claro / cian | color de la vena y de lo que emite |
 | `VENA_ANCHO` / `VENAS_RAMAS` | 0,0055 / 9 | grosor de la vena central y ramas por unidad (las ramillas van a ×2,3) |
 | `RED_CAPARAZON` / `RED_TORCIDO` | 5 / 0,22 | celdas de las venas del caparazón y cuánto las deforma el ruido |
@@ -1412,7 +1412,7 @@ juego no se veía: a 180 px el bicho mide ~90 px por unidad, así que la vena (0
 suave con la misma forma que la línea (los `*_HALO`); la línea fina se queda para la vista de cerca. Y el color
 base se apaga donde hay luz (`APAGAR`): pintada de cian claro, la vena la encendía el sol con la emisión a cero y
 el pulso no cambiaba nada. Medido en el bestiario (alta): el MOVIMIENTO del Erizo pasó de 0,012–0,038 a 0,055,
-y entre los dos fotogramas se ve encenderse y apagarse.
+y entre los dos fotogramas se ve encenderse y apagarse. Con la espina oscurecida, 0,066.
 
 Norma low-poly (`--type=npc_normal --screen-size 180`): **1 error**, triángulos nunca visibles 32,6 % (el cuerpo
 bajo los pétalos y el ojo, y los pétalos solapados), y aviso de triángulos (11 556 contra 2 000–4 000).

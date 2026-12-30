@@ -230,7 +230,7 @@ TEX_ISLA = 0.004
 RELIEVE = 0.010             # profundidad del relieve del mapa de normales
 
 PIEL_OSCURA = (0.012, 0.070, 0.090)     # el caparazon
-PIEL_CLARA = (0.26, 0.70, 0.64)         # la espina, hacia la punta
+PIEL_CLARA = (0.085, 0.34, 0.35)        # la espina, hacia la punta (oscura: las venas son la luz)
 VENA = (0.40, 0.95, 0.95)               # color de la vena sobre la piel
 LUZ = (0.10, 0.85, 1.00)                # lo que emite (bioluminiscencia)
 VIENTRE_COLOR = (0.035, 0.17, 0.19)
