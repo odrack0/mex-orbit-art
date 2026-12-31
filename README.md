@@ -1637,13 +1637,16 @@ vaina y las placas de la cabeza, que se montan una sobre otra.
 | `GARRA`, `GARRA_RADIO`, `GARRA_TRAMOS` | los cuatro puntos de control de la garra y su grosor de raíz a punta |
 | `DIENTES`, `DIENTE`, `DIENTE_ABRE` | raíces de los dientes, su largo y cuánto se abren en abanico |
 | `TOBERA`, `TOBERA_X`, `FUEGO`, `OJO` | toberas, el tapón de luz de dentro y los ojos |
+| `ANTENA`, `ANTENA_RADIO`, `ANTENA_TRAMOS` | la manguera fina de cada lado de la cabeza al borde del anillo |
+| `ALMENAS_N`, `ALMENA_ANILLO`, `ALMENA_VAINA` | los bloques sobre la banda de proa del anillo y sobre la de la vaina (y, giro, niveles) |
 
 **Diales de pintura**: `PATINA*` (el verde del blindaje), `CANTO*` (metal de escalones y roce), `OXIDO`,
 `QUITINA*` y `QUITINA_FILO` (azul del bicho y el filo claro de cada placa), `TENDON*`, `ACERO*` (mangueras),
 `HIERRO`, `HUESO`, `LUZ` (cian), `OJO_COLOR` / `OJO_LUZ`; `LOSAS_Y`, `LOSAS_VUELTA`, `JUNTA`, `JUNTA_TONO` y
 `LOSA_TONO` (el despiece en losas, con tono propio por losa), `ALMENAS` / `ALMENA_HUECO` / `BANDA_RADIO` (las
 bandas salientes partidas en placas), `ROCE`, `OXIDO_UMBRAL`, `MALLA` (trenzado de las mangueras), `VENTANA` /
-`VENTANA_HUECO` (segmentos de cada ventana) y `RENDIJAS` / `RENDIJA_Y` (luces alrededor de cada tobera).
+`VENTANA_HUECO` (segmentos de cada ventana), `RENDIJAS` / `RENDIJA_Y` (luces alrededor de cada tobera) y
+`REMACHES` / `REMACHE_RADIO` / `REMACHE_Y` / `REMACHE_COLOR` (hileras de remaches pintados sobre las bandas).
 
 Las losas se pintan **por la posición**, no por UV: ángulo alrededor del eje (`atan2`) y avance en Y, con media
 losa de desfase por fila. El metal de canto va solo en las caras que miran a proa o a popa (`|ny| > 0,9`): con
@@ -1653,11 +1656,16 @@ losa de desfase por fila. El metal de canto va solo en las caras que miran a pro
 salía tostado y se pasó a un gris verdoso; las mangueras salían cobrizas y se pasaron a acero azulado, y aun
 así el sol cálido las deja algo cobrizas.
 
-**Lo que el retrato no enseña**: el bestiario mira al bicho desde atrás y arriba, y desde ahí el anillo tapa la
-cabeza entera. La cabeza solo se ve cuando el bicho gira hacia la cámara; está comprobada en los renders de
-Blender, no en el juego.
+**2.ª pasada (misma tarde)**: la cabeza sale más (el anillo acaba en y = 0,52 en vez de 0,60 y la cabeza llega a
+0,93, más gorda y sin bajar), garras más abiertas, dos **antenas** de manguera de la cabeza al anillo, **almenas**
+de geometría (8 sobre la banda de proa del anillo y 8 sobre la de la vaina) y **remaches** pintados en dos
+hileras. Los remaches casi no se ven ni en el render: quedan bajo los módulos y las almenas.
 
-Medido: 2 352 tris, caja 1,06 × 2,00 × 0,81, una pieza, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/abisal.glb` + `data/npcs/abisal.json`, en el bestiario (MOVIMIENTO 0,011). **Sin alta en
+**Lo que el retrato no enseña**: el bestiario mira al bicho desde atrás y arriba, y desde ahí el anillo tapa la
+cabeza. Tras la 2.ª pasada asoman una franja de la cabeza y las antenas, nada más. La cabeza solo se ve cuando
+el bicho gira hacia la cámara; está comprobada en los renders de Blender, no en el juego.
+
+Medido (2.ª versión): 2 808 tris, caja 1,06 × 2,01 × 0,84, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/abisal.glb` + `data/npcs/abisal.json`, en el bestiario (MOVIMIENTO 0,012). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
-10,9 % (tapas de las piezas enterradas unas en otras); dentro del rango de triángulos (2 000–4 000).
+9,7 % (tapas de las piezas enterradas unas en otras); dentro del rango de triángulos (2 000–4 000).

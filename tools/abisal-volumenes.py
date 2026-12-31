@@ -29,15 +29,15 @@ SIN_TEXTURA = os.environ.get("SIN_TEXTURA") == "1"
 # ----------------------------------------------------------------- diales de forma
 LADOS = 16                          # lados del anillo y de la vaina (una cara plana mira arriba)
 # perfiles (y, radio). Dos puntos con la misma y = un escalon.
-ANILLO = [(0.040, 0.260), (0.070, 0.345), (0.070, 0.372), (0.140, 0.372), (0.140, 0.352), (0.500, 0.352),
-          (0.500, 0.380), (0.600, 0.380), (0.600, 0.315), (0.460, 0.295)]   # acaba en la boca, hacia dentro
+ANILLO = [(0.040, 0.260), (0.070, 0.345), (0.070, 0.372), (0.130, 0.372), (0.130, 0.352), (0.430, 0.352),
+          (0.430, 0.380), (0.520, 0.380), (0.520, 0.315), (0.400, 0.295)]   # acaba en la boca, hacia dentro
 VAINA = [(-0.330, 0.200), (-0.360, 0.290), (-0.420, 0.335), (-0.470, 0.350), (-0.470, 0.376), (-0.600, 0.376),
          (-0.600, 0.352), (-0.680, 0.335), (-0.760, 0.290), (-0.820, 0.230), (-0.855, 0.160)]
-CABEZA = [(0.440, 0.285), (0.620, 0.275), (0.620, 0.245), (0.720, 0.232), (0.720, 0.200), (0.790, 0.184),
-          (0.790, 0.152), (0.850, 0.126), (0.885, 0.065)]       # placas que se montan una sobre otra
+CABEZA = [(0.380, 0.290), (0.570, 0.285), (0.570, 0.262), (0.680, 0.252), (0.680, 0.226), (0.770, 0.212),
+          (0.770, 0.184), (0.850, 0.160), (0.850, 0.132), (0.905, 0.105), (0.930, 0.050)]       # placas que se montan una sobre otra
 CABEZA_LADOS = 12
-CABEZA_APLASTA = 0.85               # alto / ancho de la cabeza
-CABEZA_Z = -0.020
+CABEZA_APLASTA = 0.92               # alto / ancho de la cabeza
+CABEZA_Z = 0.000
 CUELLO = [(0.060, 0.210), (-0.050, 0.150), (-0.170, 0.125), (-0.290, 0.150), (-0.370, 0.210)]
 CUELLO_LADOS = 10
 CUELLO_ESTRELLA = 0.16              # cuanto entran y salen las fibras (seccion en estrella)
@@ -46,28 +46,36 @@ TOBERA = [(-0.800, 0.085), (-0.900, 0.095), (-0.930, 0.088), (-1.000, 0.088), (-
 TOBERA_X = 0.135
 TOBERA_LADOS = 10
 FUEGO = [(-0.940, 0.058), (-0.975, 0.058)]      # el tapon de luz dentro de cada tobera
-OJO = (0.185, 0.700, 0.040, 0.048)  # x, y, z, radio
+OJO = (0.215, 0.640, 0.060, 0.050)  # x, y, z, radio
 # modulos sobre el anillo: (angulo desde arriba en grados, y del centro)
-MODULOS = [(0.0, 0.275), (32.0, 0.215), (-32.0, 0.215), (63.0, 0.295), (-63.0, 0.295)]
+MODULOS = [(0.0, 0.245), (32.0, 0.190), (-32.0, 0.190), (63.0, 0.265), (-63.0, 0.265)]
 MODULO = [(0.075, 0.130, 0.335), (0.075, 0.130, 0.398), (0.055, 0.104, 0.424)]   # medio ancho, medio largo, radio
 MODULO_LUZ = [(0.030, 0.060, 0.418), (0.030, 0.060, 0.432)]
 VAINA_LUCES = [(0.0, -0.535), (45.0, -0.535), (-45.0, -0.535)]
 VAINA_LUZ = [(0.022, 0.045, 0.370), (0.022, 0.045, 0.384)]
 # aleta: secciones (x, y del borde de ataque, y del de salida, z, medio grosor)
-ALETA = [(0.300, 0.450, 0.150, -0.020, 0.045), (0.420, 0.360, 0.155, -0.030, 0.030), (0.530, 0.240, 0.165, -0.040, 0.012)]
+ALETA = [(0.300, 0.400, 0.130, -0.020, 0.045), (0.420, 0.320, 0.140, -0.030, 0.030), (0.530, 0.220, 0.150, -0.040, 0.012)]
 ALETA_BISEL = 0.030
-ALETA_LUZ = (0.445, 0.265, 0.040, 0.014, -0.020, 0.003)     # x, y, medio ancho, medio largo, z de abajo, z de arriba
+ALETA_LUZ = (0.445, 0.235, 0.040, 0.014, -0.020, 0.003)     # x, y, medio ancho, medio largo, z de abajo, z de arriba
 # mangueras: angulos (grados, 90 = arriba) y recorrido (y, radio al eje, radio del tubo)
 MANGUERAS = (40.0, 140.0, 220.0, 320.0)
 MANGUERA = [(0.050, 0.270, 0.040), (0.000, 0.275, 0.040), (-0.060, 0.285, 0.026), (-0.130, 0.250, 0.026),
             (-0.200, 0.200, 0.026), (-0.260, 0.205, 0.026), (-0.310, 0.245, 0.040), (-0.360, 0.250, 0.040)]
 # garra: curva de Bezier (lado derecho) y radio de la raiz a la punta
-GARRA = [(0.190, 0.580, -0.040), (0.360, 0.700, -0.050), (0.310, 0.940, -0.060), (0.140, 0.995, -0.090)]
+GARRA = [(0.210, 0.550, -0.030), (0.400, 0.680, -0.030), (0.330, 0.950, -0.040), (0.150, 1.000, -0.070)]
 GARRA_RADIO = (0.070, 0.007)
 GARRA_TRAMOS = 7
 # dientes: x de la raiz (lado derecho); salen de debajo del morro y se abren en abanico
 DIENTES = (0.030, 0.085, 0.135)
-DIENTE = (0.830, 0.990, -0.085, -0.130, 0.017, 0.003)   # y raiz, y punta, z raiz, z punta, radio raiz, radio punta
+DIENTE = (0.870, 0.995, -0.070, -0.110, 0.017, 0.003)   # y raiz, y punta, z raiz, z punta, radio raiz, radio punta
+# antena: una manguera fina de cada lado de la cabeza al borde del anillo (Bezier, lado derecho)
+ANTENA = [(0.215, 0.620, 0.090), (0.440, 0.760, 0.110), (0.470, 0.580, 0.130), (0.330, 0.460, 0.200)]
+ANTENA_RADIO = 0.013                # menos de ~0.012 no llega al juego
+ANTENA_TRAMOS = 5
+# almenas: bloques sobre la banda de proa del anillo y sobre la de la vaina, uno cada dos caras
+ALMENAS_N = 8
+ALMENA_ANILLO = (0.475, 0.0, [(0.060, 0.040, 0.375), (0.060, 0.040, 0.400), (0.050, 0.030, 0.408)])   # y, giro, niveles
+ALMENA_VAINA = (-0.535, 22.5, [(0.060, 0.055, 0.370), (0.060, 0.055, 0.392), (0.050, 0.045, 0.398)])
 DIENTE_ABRE = 1.55                  # la punta queda a x * esto
 
 (M_BLINDAJE, M_MODULO, M_ALA, M_QUITINA, M_GARRA, M_DIENTE, M_OJO, M_TENDON, M_MANGUERA, M_TOBERA,
@@ -157,6 +165,9 @@ def construir():
     for grados, y in MODULOS:
         radial(bm, C, M_MODULO, grados, y, MODULO)
         radial(bm, C, M_LUZ, grados, y, MODULO_LUZ)
+    for y, giro, niveles in (ALMENA_ANILLO, ALMENA_VAINA):
+        for k in range(ALMENAS_N):
+            radial(bm, C, M_MODULO, giro + 360.0 * k / ALMENAS_N, y, niveles)
     for grados, y in VAINA_LUCES:
         radial(bm, C, M_LUZ, grados, y, VAINA_LUZ)
     for g in MANGUERAS:
@@ -183,6 +194,8 @@ def construir():
         curva = bezier([(sx * x, y, z) for x, y, z in GARRA], GARRA_TRAMOS)
         r0, r1 = GARRA_RADIO
         barrido(bm, C, M_GARRA, curva, [r0 + (r1 - r0) * (k / GARRA_TRAMOS) ** 0.8 for k in range(GARRA_TRAMOS + 1)], 6)
+        barrido(bm, C, M_MANGUERA, bezier([(sx * x, y, z) for x, y, z in ANTENA], ANTENA_TRAMOS),
+                [ANTENA_RADIO] * (ANTENA_TRAMOS + 1), 4)
         y0, y1, z0, z1, r0, r1 = DIENTE
         for x in DIENTES:
             p0, p1 = Vector((sx * x, y0, z0)), Vector((sx * x * DIENTE_ABRE, y1, z1))
@@ -258,6 +271,10 @@ OXIDO_UMBRAL = 0.74
 MALLA = 26.0                # anillos de la malla trenzada a lo largo de cada manguera
 VENTANA = 4.0               # segmentos de cada ventana de luz
 VENTANA_HUECO = 0.18
+REMACHES = 16.0             # remaches en una vuelta de cada banda
+REMACHE_RADIO = 0.014       # en unidades del modelo (menos de ~0.012 no llega al juego)
+REMACHE_Y = (0.100, -0.585) # a que altura de y va cada hilera (banda de popa del anillo y canto de la vaina)
+REMACHE_COLOR = (0.150, 0.160, 0.140)
 RENDIJAS = 8.0              # rendijas de luz alrededor de cada tobera
 RENDIJA_Y = (-0.990, -0.942)
 
@@ -372,12 +389,23 @@ def _arbol(mat):
         banda = y_(mate("GREATER_THAN", radio, BANDA_RADIO), no(escalon))
         hueco = y_(banda, mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", ang, ALMENAS / (2 * pi))), ALMENA_HUECO))
         junta = o_(y_(junta, no(escalon)), hueco)
+        # remaches: puntos de metal en hilera sobre las bandas
+        da = mate("MULTIPLY", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY", ang, REMACHES / (2 * pi))), 0.5),
+                  2 * pi * 0.375 / REMACHES)
+        remache = 0.0
+        for yc in REMACHE_Y:
+            dy = mate("SUBTRACT", y, yc)
+            d2 = mate("ADD", mate("MULTIPLY", da, da), mate("MULTIPLY", dy, dy))
+            remache = mate("MAXIMUM", remache, mate("LESS_THAN", d2, REMACHE_RADIO ** 2))
+        remache = y_(remache, banda)
+        junta = y_(junta, no(remache))
         metalico = y_(o_(escalon, roce), no(junta))
         base = mezcla(metalico, verde, canto)
         base = mezcla(y_(oxido, no(junta)), base, OXIDO)
         base = mezcla(junta, base, [c * JUNTA_TONO for c in PATINA_SOMBRA])
-        metal = mate("MULTIPLY_ADD", metalico, 0.35, 0.15)
-        altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.2), junta)
+        base = mezcla(remache, base, REMACHE_COLOR)
+        metal = mate("MAXIMUM", mate("MULTIPLY_ADD", metalico, 0.35, 0.15), mate("MULTIPLY", remache, 0.7))
+        altura = mate("ADD", mate("SUBTRACT", mate("MULTIPLY", grano, 0.2), junta), remache)
     elif mat.name in ("Modulo", "Ala"):
         if mat.name == "Modulo":
             m = mate("MAXIMUM", mate("ABSOLUTE", u), mate("ABSOLUTE", v))
@@ -417,7 +445,7 @@ def _arbol(mat):
         altura = hebra
     elif mat.name == "Manguera":
         aro = mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", v, MALLA)), 0.5)
-        racor = o_(mate("LESS_THAN", v, 0.16), mate("GREATER_THAN", v, 0.84))
+        racor = o_(mate("LESS_THAN", v, 0.16), mate("GREATER_THAN", v, 0.84))    # en la antena, sus dos extremos
         base = mezcla(mate("MULTIPLY", aro, no(racor)), ACERO, ACERO_SOMBRA)
         metal, rug = 0.8, 0.4
         altura = aro

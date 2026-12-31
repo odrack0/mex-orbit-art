@@ -53,15 +53,18 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Abisal-12
 
-- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
-- [ ] **Ver la cabeza en el juego.** El retrato del bestiario mira desde atrás y el anillo la tapa; la cabeza,
-  las garras y los ojos solo están comprobados en los renders de Blender.
+- [ ] **Dictamen del parecido.** 2.ª versión (cabeza más salida, antenas, almenas, remaches), solo en el
+  bestiario. Falta que el usuario la vea.
+- [ ] **Ver la cabeza en el juego.** El retrato del bestiario mira desde atrás y el anillo la tapa casi entera
+  (asoman una franja y las antenas); la cabeza, las garras y los ojos solo están comprobados en los renders.
+- [ ] **Los remaches no se ven.** Pintados en dos hileras, quedan bajo módulos y almenas. Diales: `REMACHE_Y`
+  y `REMACHE_RADIO` en `tools/abisal-volumenes.py`.
 - [ ] **Las mangueras salen algo cobrizas.** El sol cálido tiñe el acero. Diales: `ACERO` y `ACERO_SOMBRA` en
   `tools/abisal-volumenes.py`.
-- [ ] **Detalle que falta frente al concepto.** Antenas de la cabeza, remaches, las almenas del anillo como
-  geometría y los módulos de la panza. Hay margen: 2 352 triángulos contra 2 000–4 000.
+- [ ] **Detalle que falta frente al concepto.** Los módulos de la panza (no se ven desde arriba). Hay margen:
+  2 808 triángulos contra 2 000–4 000.
 - [ ] **Sin animación.** Las garras y el cuello piden moverse; hoy solo late la luz.
-- [ ] **Error de la norma low-poly.** 10,9 % de triángulos nunca visibles (tapas de piezas enterradas).
+- [ ] **Error de la norma low-poly.** 9,7 % de triángulos nunca visibles (tapas de piezas enterradas).
 - [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
 
 ### Tábano-07
