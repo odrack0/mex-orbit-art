@@ -1,0 +1,31 @@
+{
+  "_comment": "Skarnox: la forma mayor del Skarn (sufijo -ox) y el bicho mas grande del 1-1. Late aun mas lento que el Skarn y llega mas alto en el pico: sus fracturas abiertas dejan ver el nucleo fundido, asi que el destello tiene que sobreexponer.",
+  "code": "skarnox",
+  "screen_size": 248,
+  "click_radius": 84,
+  "_spin": "steps 0 = giro continuo. Los bichos NO usan la cuantizacion de 32 pasos de las naves: girando despacio se veria a tirones. el mas pesado del 1-1; media vuelta le lleva casi 6 s",
+  "turn": {
+    "steps": 0,
+    "deg_per_sec": 32
+  },
+  "_model": "Malla 3D para calidad ALTA (tiene prioridad sobre `frames`). Es una BOLA: sin alas, cola ni cuernos — esqueleto de solo raiz, y su vida visual es el pulso sobre la emision del material (grietas y nucleo, canal r del albedo). El crater mira a la camara: el crudo lo traia hacia -Y y el tumbado estandar de -90 en X lo dejo en el alto, verificado con render, no con la caja (es una esfera 1.90x1.87x1.90, el eje fino es ruido).",
+  "model": "res://assets/npcs/skarnox.glb",
+  "_pulse_raised": "max 2.6 -> 4.2: a 2.6 las grietas rondaban 1.0 justo en el umbral del bloom y el pico casi no se veia. Y el MINIMO a 1.2, no a 0.2: con sharpness 3.4 el latido pasa casi todo el ciclo en el valle, y un valle oscuro apagaba la lava la mayor parte del tiempo. La lava no se apaga — el suelo la deja siempre encendida y el pico solo sobreexpone encima.",
+  "pulse": {
+    "min_intensity": 1.2,
+    "max_intensity": 4.2,
+    "speed": 0.8,
+    "sharpness": 3.4
+  },
+  "_light": "SIN bloque `luz`: se probo la luz propia (barrido 0/0 -> 0.15 -> 0.2 -> 0.25 -> 0.5) y se decidio volver a la luz del mundo. El mecanismo sigue en entity_node/medir_emision si se quiere retomar; el precio esta descrito en el skill.",
+  "_wings": "El Skarnox no tiene alas: `ciclo` aqui solo fija el RELOJ del destello 3D, que va atado al de las alas. Sin esto heredaba los 2.17 s del Vexor — el latido de otro bicho; 6 s es su caracter: late lento y llega alto.",
+  "wings": {
+    "cycle": 6.0
+  },
+  "_lava": "Lava que VIAJA (solo calidad alta): pase aditivo lava_flow.gdshader como next_pass del material. El ruido corre sobre la posicion local (los islotes de UV de Meshy partirian el flujo) y late en fase con el pulso. amount = cuanto aniade sobre el pulso, scale = tamanio de las lenguas en unidades del modelo, speed = que tan rapido viaja la claridad.",
+  "lava": {
+    "amount": 1.8,
+    "scale": 4.0,
+    "speed": 0.25
+  }
+}

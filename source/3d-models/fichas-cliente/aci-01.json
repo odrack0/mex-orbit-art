@@ -1,0 +1,30 @@
+{
+  "_comment": "ACI-01 (nombre TEMPORAL, antes Drony): especie MECANICA (un dron pequeno y agil), no biologica ni mineral. Su brillo son las lentes cian: un parpadeo electronico, rapido y con valles cortos, no un latido. Entra en la escalera del 1-1 entre el Vex y el Gravit (migracion 2026.09.02.1).",
+  "code": "aci-01",
+  "screen_size": 150,
+  "click_radius": 50,
+  "_spin": "steps 0 = giro continuo. Un dron pivota rapido: gira mas que un penasco y menos que un insecto",
+  "turn": {
+    "steps": 0,
+    "deg_per_sec": 120
+  },
+  "pulse": {
+    "mode": "wave",
+    "min_intensity": 0.05,
+    "max_intensity": 3.0,
+    "sharpness": 1.6
+  },
+  "_model": "Malla 3D v4 del 3-sep-2026: modelo PULIDO de Tripo (13 686 tris, una pieza, solo color base a 8192 que normalize baja a 1024; sin metallic-roughness ni normales, el detalle va en la geometria). Cadena corta: normalize-model.py con TUMBAR=0 (es una esfera: el tumbado automatico elegiria un eje al azar) y canal c, con LIMPIAR=3 (mascara sin manchas) y PLANO=1 (emision de un solo color uniforme, la mediana del cian). Sin esqueleto. Diales: ver README de arte.",
+  "model": "res://assets/npcs/aci-01.glb",
+  "_pulse": "Respiracion electronica (mode wave). La textura emisiva es cian SATURADO (0,72): con min 0,6 ya salia a tope en pantalla y el tonemap recortaba la subida (medido 2-sep: 0,94 de brillo en ambos extremos). Por eso el minimo casi apaga (0,05) y el maximo dispara el glow (3,0); sharpness 1,6 = mas tiempo en la parte baja.",
+  "_orientation": "Giro fijo del modelo en grados. v4 (Tripo): el ojo sale en +Z del GLB, o sea a popa y horizontal (seis caras, 3-sep), que es exactamente MIRANDO A LA CAMARA, lo que el usuario eligio para este bicho desde la v2. Yaw 0, pitch 0.",
+  "orientation": {
+    "yaw": 0.0,
+    "pitch": 0.0,
+    "roll": 0.0
+  },
+  "_wings": "Sin alas: solo el reloj del pulso. 1.8 s por ciclo, mas vivo que los 2.17 s heredados del Vexor.",
+  "wings": {
+    "cycle": 1.8
+  }
+}

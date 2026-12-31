@@ -1,0 +1,37 @@
+{
+  "_comment": "ACI-02 (nombre TEMPORAL): segunda maquina de la serie ACI, un platillo con tentaculos colgando y un ojo principal con una hilera de ventanillas cian en el borde. Mas lento y mas duro que el ACI-01; entra en la escalera del 1-1 entre el Gravit y el Vexor (migracion 2026.09.02.3).",
+  "code": "aci-02",
+  "screen_size": 170,
+  "click_radius": 56,
+  "_spin": "steps 0 = giro continuo. Un platillo pivota con calma",
+  "turn": {
+    "steps": 0,
+    "deg_per_sec": 90
+  },
+  "_pulse": "Respiracion electronica como el ACI-01 (mode wave): el albedo va apagado donde emite, asi que el minimo casi apaga el ojo y las ventanillas y el maximo dispara el glow. Ciclo 2.0 s (wings.cycle), un poco mas lento que el ACI-01.",
+  "pulse": {
+    "mode": "wave",
+    "min_intensity": 0.05,
+    "max_intensity": 3.0,
+    "sharpness": 1.6
+  },
+  "_wings": "Sin alas: solo el reloj del pulso.",
+  "wings": {
+    "cycle": 2.0
+  },
+  "_orientation": "Giro fijo del modelo en grados (yaw = peonza, pitch = cabeceo, roll = alabeo). v2 (2-sep noche): con yaw 0 el ojo mira a la CAMARA y los tentaculos cuelgan hacia ella (mismo criterio que el ACI-01); con yaw 180 el ojo va a proa y no se ve. Medido con dos retratos del bestiario.",
+  "orientation": {
+    "yaw": 0.0,
+    "pitch": 0.0,
+    "roll": 0.0
+  },
+  "_model": "Malla 3D v2 del 2-sep-2026: remesh y retextura nuevos de Meshy (58 106 tris: cuatro veces el presupuesto, pide remesh a 6-7 k quads) con normales horneadas desde el alto de 1,88 M, emisiva cian con ganancia 2,5 (la textura vuelve a traer el cian palido, p99 0,12) y albedo apagado, rig radial colgante de 4 huesos. Diales: ver README de arte.",
+  "model": "res://assets/npcs/aci-02.glb",
+  "_arms": "Los tentaculos: rig radial COLGANTE (riguear-modelo.py RADIAL=4 RADIAL_DESDE=0.30 RADIAL_ARCO=22 RADIAL_Z_DESDE=-0.35 RADIAL_Z_HASTA=-0.52): cuatro haces bajo el disco (30, 82, 102 y 284 grados en la v2), huesos brazo_1..4, con la onda de brazos de EntityNode.",
+  "arms": {
+    "degrees": 18.0,
+    "cycle": 2.4,
+    "phase_offset": 0.25,
+    "axis": 2
+  }
+}

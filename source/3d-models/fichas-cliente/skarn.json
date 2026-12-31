@@ -1,0 +1,19 @@
+{
+  "_comment": "Skarn: especie mineral, no insectoide. Su brillo es magma en las grietas, no un nucleo biologico, asi que late LENTO y con valles largos (sharpness alta): la roca respira, no palpita.",
+  "code": "skarn",
+  "screen_size": 196,
+  "click_radius": 66,
+  "_spin": "steps 0 = giro continuo. Los bichos NO usan la cuantizacion de 32 pasos de las naves: girando despacio se veria a tirones. un penasco no pivota: gira lento",
+  "turn": {
+    "steps": 0,
+    "deg_per_sec": 55
+  },
+  "pulse": {
+    "min_intensity": 0.15,
+    "max_intensity": 2.0,
+    "speed": 1.1,
+    "sharpness": 3.4
+  },
+  "_model": "Malla 3D del 1-sep-2026, el unico cuerpo de la entidad. Rig y diales de animacion: ver README de arte.",
+  "model": "res://assets/npcs/skarn.glb"
+}

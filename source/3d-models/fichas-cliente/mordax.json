@@ -1,0 +1,19 @@
+{
+  "_comment": "Mordax: el que muerde. Es una boca vista desde arriba. Late rapido y con valles cortos (sharpness baja): esta hambriento, no en reposo. Gira rapido pero menos que el Ferox: muerde de cerca, no persigue de lejos.",
+  "code": "mordax",
+  "screen_size": 186,
+  "click_radius": 62,
+  "_spin": "steps 0 = giro continuo. 200 grados/s, acorde a sus 340 de velocidad.",
+  "turn": {
+    "steps": 0,
+    "deg_per_sec": 200
+  },
+  "pulse": {
+    "min_intensity": 0.3,
+    "max_intensity": 2.5,
+    "speed": 3.6,
+    "sharpness": 1.8
+  },
+  "_model": "Malla 3D del 1-sep-2026, el unico cuerpo de la entidad. Rig y diales de animacion: ver README de arte.",
+  "model": "res://assets/npcs/mordax.glb"
+}

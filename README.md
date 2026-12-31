@@ -2027,3 +2027,12 @@ las tiras y las paredes del hueco que la cámara no alcanza).
 Migración `2026.12.31.5` de `mex-orbit-data-base`: 7000/3800 (90 s de TTK con el ION-1, el peldaño tras la
 Égida), velocidad 120, daño 32, no agresivo, **2** en el 1-1. Números **provisionales** por escalera.
 **Sin escolta**: las Égidas aparecen por su cuenta. Autotest completo OK (26 especies, 0 muertes).
+
+## Las especies anteriores viven solo aquí (31-dic-2026)
+
+Pedido por el usuario: vex, vexor, skarn, ferox, skarnox, gravit, mordax, gravon, vorax y aci-01…aci-05
+salieron del cliente y del server (migración `2026.12.31.6`). Aquí queda todo lo necesario para volver a
+montarlas: el master de cada una en `source/3d-models/<bicho>.glb` y su ficha del cliente, con los diales
+calibrados (tamaño, giro, pulso, huesos), en `source/3d-models/fichas-cliente/<bicho>.json`. Los GLB de juego
+con esqueleto (vex, vexor, ferox, vorax) no se copiaron: salen del master con `riguear-modelo.py` y los
+diales de este README, y siguen en el historial de git del cliente.

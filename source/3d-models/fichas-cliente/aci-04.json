@@ -1,0 +1,36 @@
+{
+  "_comment": "ACI-04 (nombre TEMPORAL): cuarta maquina de la serie ACI, una esfera blindada con un ojo, franjas cian y un par de tenazas a los lados. La mas dura de la serie; entra en la escalera del 1-1 entre el ACI-03 y el Skarn (migracion 2026.09.02.5).",
+  "code": "aci-04",
+  "screen_size": 185,
+  "click_radius": 62,
+  "_spin": "steps 0 = giro continuo. Una esfera pesada pivota despacio",
+  "turn": {
+    "steps": 0,
+    "deg_per_sec": 70
+  },
+  "_pulse": "Respiracion electronica como sus hermanos (mode wave): el albedo va apagado donde emite. Ciclo 2.2 s (wings.cycle, que es tambien el reloj de las tenazas).",
+  "pulse": {
+    "mode": "wave",
+    "min_intensity": 0.05,
+    "max_intensity": 3.0,
+    "sharpness": 1.6
+  },
+  "_wings": "Sin alas: solo el reloj del pulso y de la pinza.",
+  "wings": {
+    "cycle": 2.2
+  },
+  "_orientation": "La malla del cliente ya va girada 180 en el rig (GIRO_Z), asi que el ojo mira a -Z de serie: yaw 0. (El master de arte sigue con el ojo en +Z.)",
+  "orientation": {
+    "yaw": 0.0,
+    "pitch": 0.0,
+    "roll": 0.0
+  },
+  "_model": "Malla 3D v3 del 2-sep-2026 (noche): remesh y retextura nuevos de Meshy (78 751 tris, cian p99 0,95; medido con el banco que los triangulos ya no son el coste) con normales horneadas desde el alto de 1,95 M, emisiva cian con albedo apagado, rig de cuernos para las manos con la malla girada 180 (GIRO_Z). Diales: ver README de arte.",
+  "model": "res://assets/npcs/aci-04.glb",
+  "_horns_deg": "Las MANOS: rig de cuernos con la malla girada 180 (GIRO_Z=180, CUERNO_DESDE 0.15, CUERNO_BANDA 0.05, CUERNO_X_MIN 0.30 para que la cara no pellizque), huesos cuerno_izq/der = las puntas de las tenazas. Rango de la pinza en grados, de -35 (abiertas) a 0 (cerradas), al reloj de wings.cycle. Eje 1, medido con tests/repro_bone_axis: el 2 (el del Vex) aqui casi no mueve la mano (dif 0,1), el 1 la abre en el plano y el 0 la levanta hacia la camara. La primera version las movia como alas (el brazo entero): no era lo pedido.",
+  "horns_deg": [
+    -35.0,
+    0.0
+  ],
+  "horns_axis": 1
+}
