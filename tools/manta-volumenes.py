@@ -24,9 +24,9 @@ DISENO = os.environ.get("DISENO", "base")
 
 # ----------------------------------------------------------------- diales de forma
 # el cuerpo, de proa a popa: (y, medio ancho, z de abajo, z de arriba)
-CUERPO = [(0.600, 0.035, -0.020, 0.020), (0.540, 0.100, -0.040, 0.040), (0.420, 0.190, -0.055, 0.062),
-          (0.260, 0.235, -0.060, 0.075), (0.100, 0.210, -0.060, 0.080), (-0.020, 0.150, -0.050, 0.070),
-          (-0.080, 0.100, -0.040, 0.050)]
+CUERPO = [(0.600, 0.040, -0.022, 0.022), (0.540, 0.130, -0.045, 0.050), (0.420, 0.260, -0.062, 0.082),
+          (0.260, 0.330, -0.068, 0.100), (0.100, 0.300, -0.068, 0.104), (-0.020, 0.215, -0.058, 0.090),
+          (-0.080, 0.140, -0.045, 0.065)]
 CUERPO_ANILLOS = 13
 CUERPO_LADOS = 24
 CUERPO_CUADRA = 0.90        # exponente de la seccion: 1 = elipse, menos = mas cuadrada
@@ -36,27 +36,27 @@ SENSOR_ARO = [(0.036, -0.020), (0.036, 0.012), (0.025, 0.020)]
 SENSOR_LENTE = [(0.023, 0.016), (0.015, 0.030), (0.003, 0.034)]
 # la cupula: tornos verticales de 8 lados. Perfil (radio, z)
 CUPULA = (0.000, 0.100)
-CUPULA_BASE = [(0.088, 0.050), (0.088, 0.086), (0.073, 0.093)]
-CUPULA_CRISTAL = [(0.071, 0.089), (0.049, 0.126)]
-CUPULA_TAPA = [(0.049, 0.126), (0.040, 0.134), (0.003, 0.136)]
+CUPULA_BASE = [(0.088, 0.060), (0.088, 0.111), (0.073, 0.118)]
+CUPULA_CRISTAL = [(0.071, 0.114), (0.049, 0.151)]
+CUPULA_TAPA = [(0.049, 0.151), (0.040, 0.159), (0.003, 0.161)]
 # los motores: cajas a lo largo de Y. Secciones (y, medio ancho, z de abajo, z de arriba, chaflan)
 MOTOR_X = 0.068
-MOTOR = [(0.045, 0.030, 0.085, 0.135, 0.010), (0.020, 0.048, 0.068, 0.152, 0.012), (-0.200, 0.048, 0.068, 0.152, 0.012),
-         (-0.205, 0.058, 0.058, 0.166, 0.014), (-0.400, 0.058, 0.058, 0.166, 0.014), (-0.415, 0.046, 0.070, 0.154, 0.012)]
+MOTOR = [(0.045, 0.030, 0.105, 0.155, 0.010), (0.020, 0.048, 0.088, 0.172, 0.012), (-0.200, 0.048, 0.088, 0.172, 0.012),
+         (-0.205, 0.058, 0.078, 0.186, 0.014), (-0.400, 0.058, 0.078, 0.186, 0.014), (-0.415, 0.046, 0.090, 0.174, 0.012)]
 MOTOR_TAPA = -0.2025        # de aqui a popa el motor lleva el color de acento
-PILON = [(0.020, 0.100, 0.030, 0.075, 0.010), (-0.160, 0.100, 0.030, 0.075, 0.010)]
-TUBOS = ((-0.040, 0.160), (-0.100, 0.160))      # los tubos de bronce que cruzan entre motores: (y, z)
+PILON = [(0.020, 0.100, 0.030, 0.095, 0.010), (-0.160, 0.100, 0.030, 0.095, 0.010)]
+TUBOS = ((-0.040, 0.180), (-0.100, 0.180))      # los tubos de bronce que cruzan entre motores: (y, z)
 TUBO = (0.012, 0.022)       # medio ancho y grueso
 # los brazos de los rotores: de donde a donde (x, y), medio ancho en cada extremo, grueso
-BRAZO = ((0.110, 0.120), (0.300, -0.400), 0.080, 0.032, 0.030)
+BRAZO = ((0.150, 0.110), (0.330, -0.400), 0.085, 0.032, 0.030)
 ROTOR_RADIO = 0.100         # del centro del rotor a la punta del brazo
 ROTOR_ARO = [(0.076, -0.022), (0.100, -0.026), (0.104, 0.000), (0.100, 0.030), (0.076, 0.026), (0.076, -0.022)]
 ROTOR_DISCO = [(0.003, -0.006), (0.078, -0.006), (0.078, 0.004), (0.022, 0.004), (0.016, 0.022), (0.003, 0.030)]
 ROTOR_LADOS = 16
 # las alas de proa y sus gondolas
-ALA = ((0.150, 0.400), (0.330, 0.390), 0.060, 0.045, 0.022)
+ALA = ((0.200, 0.400), (0.415, 0.390), 0.060, 0.045, 0.022)
 ALA_Z = -0.020
-GONDOLA_X = 0.345
+GONDOLA_X = 0.430
 GONDOLA = [(0.475, 0.036, -0.075, -0.020, 0.010), (0.460, 0.050, -0.082, -0.012, 0.012),
            (0.330, 0.050, -0.082, -0.012, 0.012), (0.310, 0.038, -0.072, -0.020, 0.010)]
 GONDOLA_PLACA = [(0.440, 0.030, -0.014, -0.002, 0.006), (0.350, 0.030, -0.014, -0.002, 0.006)]
@@ -258,7 +258,7 @@ BRONCE = ((0.110, 0.055, 0.012), (0.300, 0.170, 0.040))
 LLAMA = ((0.550, 0.020, 0.000), (0.900, 0.230, 0.000), (0.950, 0.620, 0.020))   # rojo, naranja, amarillo
 # las llamas son LENGUAS: nacen en un origen (la proa en el cuerpo, la raiz en los brazos) y llegan hasta un
 # largo que sube y baja en dientes. (largo minimo, lo que anaden las lenguas, lenguas por unidad de ancho)
-LLAMA_CASCO = (0.120, 0.520, 12.0)
+LLAMA_CASCO = (0.120, 0.520, 9.0)
 LLAMA_BRAZO = (0.300, 0.600, 1.5)
 LLAMA_RUIDO = (5.0, 1.2)                # escala y fuerza del ruido que tuerce las lenguas
 LLAMA_TONOS = (0.30, 0.55, 0.70, 0.95)  # del origen a la punta: amarillo -> naranja (de..a) -> rojo (de..a)
@@ -272,22 +272,22 @@ BANDA = (-0.335, -0.300)                # polar: la banda clara de la tapa del m
 GONDOLA_FUEGO = (0.360, 0.460)          # fuego: la gondola pasa de amarillo a rojo entre estas y
 GONDOLA_RAYA = (-0.057, -0.041)         # polar: la raya de luz del costado de la gondola: z de..a
 LLAMA_LUZ = 0.30                        # cuanto emiten las llamas
-VIDRIO = (0.105, 0.360, 0.085, 0.150)   # cada cristal del cuerpo: centro (|x|, y) y radios (x, y)
+VIDRIO = (0.148, 0.350, 0.118, 0.155)   # cada cristal del cuerpo: centro (|x|, y) y radios (x, y)
 VIDRIO_MARCO = 1.22                     # hasta donde llega el marco oscuro (en radios del cristal)
-LOMO = 0.034                            # medio ancho del lomo que separa los dos cristales
+LOMO = 0.040                            # medio ancho del lomo que separa los dos cristales
 FACETAS = 9.0                           # escala de las facetas del cristal
 PLACAS = 9.0                            # escala de las juntas de chapa
 PLACA_LINEA = 0.010
-FRANJA_CASCO = (0.050, 0.130, -0.020, 0.200)    # base: la franja de acento del cuerpo: |x| de..a, y de..a
+FRANJA_CASCO = (0.060, 0.170, -0.020, 0.190)    # base: la franja de acento del cuerpo: |x| de..a, y de..a
 FRANJA_BRAZO = 0.24                     # base: medio ancho (fu) de la franja del brazo
 BLOQUE = (0.180, 0.260)                 # fuego: el bloque de acento del lomo: y de..a
 PANEL = (0.86, 0.200)                   # polar: el panel azul del cuerpo: hasta que fu y hasta que y
 PANEL_BRAZO = 0.70                      # polar: medio ancho (fu) del panel del brazo
-ROSA_CASCO = (0.135, 0.045, 0.055)      # polar: la rosa de los vientos del cuerpo: centro (|x|, y) y radio
+ROSA_CASCO = (0.185, 0.060, 0.070)      # polar: la rosa de los vientos del cuerpo: centro (|x|, y) y radio
 ROSA_BRAZO = (0.210, -0.150, 0.038)     # polar: la del brazo
 ASPAS = 12.0                            # aspas pintadas del rotor
 ROTOR_LUZ = (0.40, 0.47)                # el aro de luz del rotor (fv)
-MOTOR_LAMPARA = (-0.120, -0.040, 0.095, 0.125)  # la lampara del costado del motor: y de..a, z de..a
+MOTOR_LAMPARA = (-0.120, -0.040, 0.115, 0.145)  # la lampara del costado del motor: y de..a, z de..a
 
 
 def _arbol(mat):
@@ -713,7 +713,7 @@ def renderizar(carpeta):
         sc.collection.objects.link(o)
     os.makedirs(carpeta, exist_ok=True)
     c = Vector((0, 0, 0))
-    p34 = Vector((0.95, 1.40, 1.28))
+    p34 = Vector((1.10, 1.62, 1.48))
     for nombre, cam, (rx, ry) in (
             ("tres-cuartos", camara("C34", p34, c - p34, (0, 0, 1), lente=50.0), (1200, 900)),
             ("superior", camara("CSup", (0, 0, 5), (0, 0, -1), (0, 1, 0), orto=1.4), (800, 800)),

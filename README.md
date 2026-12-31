@@ -2228,3 +2228,20 @@ Lo que se ve con la luz del juego:
 - **La plata sale rosada/crema**, no gris frío: el ambiente cálido le suma rojo, y junto al planeta rojo
   más. Afecta al diseño base («solo metales») y al polar. Sin corregir.
 - Las juntas en brasa del diseño fuego no se distinguen a este tamaño.
+
+### 4.ª pasada de la Manta (31-dic-2026): cuerpo más ancho
+
+El usuario la voló y dijo: «se ve bien la nave, solo que se ve como muy aplastada, ocupamos un cuerpo más
+ancho». Cambia la malla (común a los tres diseños):
+
+- `CUERPO`: medio ancho máximo **0,235 → 0,330** y lomo **0,080 → 0,104** de alto.
+- Lo que cuelga del cuerpo se recolocó: cúpula 0,025 más arriba (`CUPULA_*`), motores, pilón, tubos y
+  lámparas 0,02 más arriba (`MOTOR`, `PILON`, `TUBOS`, `MOTOR_LAMPARA`), raíz del brazo más afuera
+  (`BRAZO`), alas y góndolas más afuera (`ALA`, `GONDOLA_X` 0,345 → 0,430).
+- La pintura que depende del ancho: `VIDRIO` (0,148, 0,350, 0,118, 0,155), `LOMO` 0,040, `FRANJA_CASCO`,
+  `ROSA_CASCO` (0,185, 0,060, 0,070 — más grande, ahora cabe) y `LLAMA_CASCO` a 9 lenguas por unidad.
+
+Medido: caja **0,960 × 1,232 × 0,273** (antes 0,876 × 1,232 × 0,253), 2 236 tris, los tres **APTO**, cuatro
+marcadores. Norma low-poly igual: 3 errores (16 degenerados, 8 no-manifold, 12,6 % nunca visibles).
+Autotest completo **OK** con la Fuego. `juego-antes-despues.png` compara la Fuego en el juego antes y
+después; las capturas de juego de base y polar con el cuerpo viejo se borraron y no se han repetido.

@@ -156,7 +156,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 - [ ] **Plata rosada.** Con la luz del juego el casco plata (base y polar) sale rosado/crema; hay que enfriarlo.
 - [ ] **Decidir cómo se eligen los diseños.** Hoy son tres fichas de nave sueltas; el cliente no tiene sistema de diseños.
-- [ ] **Forma.** El cuerpo es más estrecho que el del concepto, los brazos no se funden con él y los motores no tienen el detalle de la lámina (tubos curvos, rejillas modeladas).
+- [ ] **Forma.** Cuerpo ensanchado (4.ª pasada). Los brazos siguen sin fundirse con él y los motores no tienen el detalle de la lámina (tubos curvos, rejillas modeladas).
 - [ ] **Rosas de los vientos.** En el juego miden unos 6 px y casi no se leen.
 - [ ] **Norma low-poly.** 16 triángulos degenerados, 8 aristas no-manifold, 13,1 % nunca visibles.
 
