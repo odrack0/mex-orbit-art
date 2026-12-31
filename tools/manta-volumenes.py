@@ -13,6 +13,7 @@ Diales documentados en el README de arte.
 """
 import bpy
 import bmesh
+import numpy as np
 import os
 import sys
 from math import cos, pi, radians, sin, sqrt
@@ -220,6 +221,10 @@ def marcadores():
 # Los colores se calibran con la luz del JUEGO: el ambiente es calido y le suma rojo a todo, y el metal alto
 # se apaga (sin reflejos). Por eso los grises van frios y con poco metal.
 TEX_LADO = 1024
+TEX_SUPER = 2               # se hornea a TEX_LADO x TEX_SUPER y se reduce promediando: bordes limpios, sin dientes
+TEX_PESO = ((0.30, 1.00), (-0.30, 0.80), (-9.0, 0.35))   # (normal z minima de la isla, escala de su UV): lo que
+                            # mira arriba se lleva la textura; la panza, que no se ve, casi nada
+GRANO = 0.03                # fuerza del grano fino de la chapa en el relieve (alto = ruido que empana el dibujo)
 TEX_MUESTRAS = 8
 TEX_MARGEN = 3
 TEX_ISLA = 0.004
@@ -458,7 +463,7 @@ def _arbol(mat):
         if D["cristal"][2] > 0.0:
             emite = mezcla(mate("MULTIPLY", vidrio, D["cristal"][2]), emite, mezcla(faceta, D["cristal"][0], D["cristal"][1]))
         rug = mate("MULTIPLY_ADD", vidrio, -0.33, 0.48)
-        altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.08), mate("ADD", junta, marco))
+        altura = mate("SUBTRACT", mate("MULTIPLY", grano, GRANO), mate("ADD", junta, marco))
     elif mat.name == "Cristal":         # la cupula: paneles con su marco en cada arista
         arista = mate("LESS_THAN", mate("ABSOLUTE", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY_ADD", u, 8.0, 0.5)), 0.5)), 0.10)
         base = mezcla(arista, mezcla(color_voronoi(pos, FACETAS * 2), D["cristal"][0], D["cristal"][1]), casco)
@@ -481,7 +486,7 @@ def _arbol(mat):
             base = mezcla(panel, base, acento())
             base = mezcla(y_(es_viga, entre(au, PANEL_BRAZO, PANEL_BRAZO + 0.12)), base, D["filete"])
             base = mezcla(y_(panel, rosa(*ROSA_BRAZO)), base, D["casco"][1])
-        altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.10), junta)
+        altura = mate("SUBTRACT", mate("MULTIPLY", grano, GRANO), junta)
     elif mat.name == "Oscuro":
         base = mezcla(mugre, MAQUINA[0], MAQUINA[1])
         metal, rug = 0.3, 0.5
@@ -493,7 +498,7 @@ def _arbol(mat):
             raya = y_(mate("GREATER_THAN", mate("ABSOLUTE", nx), 0.7), entre(pz, GONDOLA_RAYA[0], GONDOLA_RAYA[1]))
             base = mezcla(raya, base, [c * 0.06 for c in D["luz"]])
             emite = mezcla(raya, negro, D["luz"])
-        altura = mate("MULTIPLY", grano, 0.10)
+        altura = mate("MULTIPLY", grano, GRANO)
     elif mat.name == "Motor":
         tapa = mate("LESS_THAN", py, MOTOR_TAPA)
         costilla = mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", py, 45.0)), 0.5)
@@ -564,6 +569,37 @@ def texturizar(ob, salida):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=radians(66.0), island_margin=0.0)
+    # cada isla se escala segun hacia donde mira (TEX_PESO) ANTES de empaquetar
+    bm = bmesh.from_edit_mesh(ob.data)
+    uv = bm.loops.layers.uv.verify()
+    padre = list(range(len(bm.faces)))
+
+    def raiz(i):
+        while padre[i] != i:
+            padre[i] = padre[padre[i]]
+            i = padre[i]
+        return i
+
+    visto = {}
+    for f in bm.faces:
+        for l in f.loops:
+            clave = (l.vert.index, round(l[uv].uv.x, 5), round(l[uv].uv.y, 5))
+            if clave in visto:
+                padre[raiz(f.index)] = raiz(visto[clave])
+            else:
+                visto[clave] = f.index
+    islas = {}
+    for f in bm.faces:
+        islas.setdefault(raiz(f.index), []).append(f)
+    for caras in islas.values():
+        area = sum(f.calc_area() for f in caras) or 1.0
+        nz = sum(f.normal.z * f.calc_area() for f in caras) / area
+        escala = next(e for minimo, e in TEX_PESO if nz >= minimo)
+        lazos = [l for f in caras for l in f.loops]
+        centro = sum((l[uv].uv for l in lazos), Vector((0.0, 0.0))) / len(lazos)
+        for l in lazos:
+            l[uv].uv = centro + (l[uv].uv - centro) * escala
+    bmesh.update_edit_mesh(ob.data)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", margin=TEX_ISLA, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -575,7 +611,7 @@ def texturizar(ob, salida):
             ("metallic_roughness", "EMIT", "Non-Color", (1.0, 0.4, 0.0, 1.0)),
             ("emissive", "EMIT", "sRGB", (0.0, 0.0, 0.0, 1.0)),
             ("normal", "NORMAL", "Non-Color", (0.5, 0.5, 1.0, 1.0))):
-        img = bpy.data.images.new(pase, TEX_LADO, TEX_LADO, alpha=False)
+        img = bpy.data.images.new(pase, TEX_LADO * TEX_SUPER, TEX_LADO * TEX_SUPER, alpha=False)
         img.generated_color = relleno
         img.colorspace_settings.name = espacio
         imagenes[pase] = img
@@ -594,9 +630,16 @@ def texturizar(ob, salida):
                 entrada.default_value = a["_rgba"](a[pase])
             L.new(a["_emision"].outputs[0], a["_salida"].inputs[0])
         if tipo == "NORMAL":
-            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=TEX_MARGEN, use_clear=False)
+            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=TEX_MARGEN * TEX_SUPER, use_clear=False)
         else:
-            bpy.ops.object.bake(type="EMIT", margin=TEX_MARGEN, use_clear=False)
+            bpy.ops.object.bake(type="EMIT", margin=TEX_MARGEN * TEX_SUPER, use_clear=False)
+        if TEX_SUPER > 1:
+            lado = TEX_LADO * TEX_SUPER
+            px = np.empty(lado * lado * 4, dtype=np.float32)
+            img.pixels.foreach_get(px)
+            px = px.reshape(TEX_LADO, TEX_SUPER, TEX_LADO, TEX_SUPER, 4).mean(axis=(1, 3))
+            img.scale(TEX_LADO, TEX_LADO)
+            img.pixels.foreach_set(px.astype(np.float32).ravel())
         # el exportador glTF nombra la imagen por su ARCHIVO y Godot la extrae como <glb>_<archivo>
         img.filepath_raw = os.path.join(salida, "texturas", "%s.png" % pase)
         img.file_format = "PNG"
@@ -653,7 +696,7 @@ def renderizar(carpeta):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"          # EEVEE se cae en --background sin GPU a mano
     sc.cycles.device = "CPU"
-    sc.cycles.samples = 24
+    sc.cycles.samples = 160      # con 24 el brillo de la chapa salia punteado y parecia grano de la textura
     sc.cycles.use_denoising = False
     sc.view_settings.view_transform = "Standard"
     w = bpy.data.worlds.new("Mundo")
@@ -670,13 +713,13 @@ def renderizar(carpeta):
         sc.collection.objects.link(o)
     os.makedirs(carpeta, exist_ok=True)
     c = Vector((0, 0, 0))
-    p34 = Vector((1.45, 2.15, 1.95))
+    p34 = Vector((0.95, 1.40, 1.28))
     for nombre, cam, (rx, ry) in (
             ("tres-cuartos", camara("C34", p34, c - p34, (0, 0, 1), lente=50.0), (1200, 900)),
-            ("superior", camara("CSup", (0, 0, 5), (0, 0, -1), (0, 1, 0), orto=1.6), (800, 800)),
-            ("inferior", camara("CInf", (0, 0, -5), (0, 0, 1), (0, 1, 0), orto=1.6), (800, 800)),
-            ("lateral", camara("CLat", (5, 0, 0), (-1, 0, 0), (0, 0, 1), orto=1.6), (1000, 600)),
-            ("frontal", camara("CFro", (0, 5, 0), (0, -1, 0), (0, 0, 1), orto=1.6), (1000, 600))):
+            ("superior", camara("CSup", (0, 0, 5), (0, 0, -1), (0, 1, 0), orto=1.4), (800, 800)),
+            ("inferior", camara("CInf", (0, 0, -5), (0, 0, 1), (0, 1, 0), orto=1.4), (800, 800)),
+            ("lateral", camara("CLat", (5, 0, 0), (-1, 0, 0), (0, 0, 1), orto=1.4), (1000, 600)),
+            ("frontal", camara("CFro", (0, 5, 0), (0, -1, 0), (0, 0, 1), orto=1.4), (1000, 600))):
         sc.camera = cam
         sc.render.resolution_x, sc.render.resolution_y = rx, ry
         sc.render.filepath = os.path.join(carpeta, nombre + ".png")
@@ -717,7 +760,7 @@ def main():
         nombre = "manta-04-juego.glb" if DISENO == "base" else "manta-04-%s-juego.glb" % DISENO
         bpy.ops.export_scene.gltf(filepath=os.path.join(salida, nombre),
                                   use_selection=True, export_apply=True,
-                                  export_image_format="JPEG", export_image_quality=92)
+                                  export_image_format="JPEG", export_image_quality=97)
         for m in marcas:
             bpy.data.objects.remove(m)
     print(reporte)

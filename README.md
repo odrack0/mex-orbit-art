@@ -2189,3 +2189,24 @@ fuego van encendidas (`BRASA`, `BRASA_LUZ`). `ROSA_CASCO` pasó a (0,135, 0,045,
 medio tapada por la cúpula— y `ROSA_BRAZO` a radio 0,038.
 
 Medido: los tres **APTO**, 2 236 tris, cuatro marcadores. Sigue **sin verse con la luz del juego**.
+
+### 3.ª pasada de la Manta (31-dic-2026): nitidez
+
+Pedida por el usuario («una pasada donde busquemos más nitidez»). Medido antes de tocar: la textura ya daba
+de sobra para el tamaño de juego (el cuerpo ocupa ~190 px de ancho en el atlas y en pantalla la nave entera
+mide 141). Lo que empañaba eran tres cosas, y ninguna era la resolución:
+
+- **El punteado era del RENDER, no de la textura.** Con 24 muestras el brillo de la chapa salía moteado y
+  se leía como grano; los tubos de bronce, que no llevan relieve, lo tenían igual. `renderizar()` va ahora
+  a 160 muestras. Solo afecta a los renders de revisión.
+- **Grano del relieve** (`GRANO` 0,03; antes 0,08–0,10 fijo): el ruido fino de la chapa en el normal map
+  ensuciaba el dibujo.
+- **Horneado con sobremuestreo** (`TEX_SUPER` 2): se hornea a 2048 y se reduce a 1024 promediando bloques,
+  así los bordes de llamas, galones, filetes y rosas salen limpios. El mapa final sigue siendo de 1024.
+- **Reparto del atlas por orientación** (`TEX_PESO`): cada isla de UV se escala según hacia dónde mira antes
+  de empaquetar — arriba 1,0, costado 0,8, panza 0,35.
+- JPEG del GLB a calidad 97 (antes 92). Cámaras de revisión más cerca (tres cuartos y ortográficas).
+
+Medido: los tres **APTO**, 2 236 tris, cuatro marcadores. La mejora se ha visto en los renders de Blender;
+**sigue sin verse en el juego**, y allí la nitidez depende además del filtrado de texturas del cliente
+(mipmaps sin anisotropía configurada en el proyecto), que no se ha tocado ni medido.
