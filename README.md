@@ -1769,7 +1769,7 @@ uno de 4; lo ahorrado se fue a 9 pasos por lado (`ROSETA_PASOS`). El arco se abr
 los bordes no floten sobre las facetas de la cúpula. `ROSETA_GROSOR` 0,030.
 
 Medido (3.ª versión): 3 764 tris, caja 2,19 × 2,03 × 0,68, una pieza, `validar-modelo.py` **APTO**. En el
-cliente: `assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,033). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+cliente: `assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,033). En
+`npc_catalog` desde la migración `2026.12.31.1` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 7,6 % (tapas de las piezas enterradas; bajó de 12,4 % al quitar el fondo de los cordones); dentro del rango de
 triángulos (2 000–4 000), con unos 230 de margen.
