@@ -1,0 +1,2 @@
+triangulos 2088
+caja       X 1.140  Y 1.140  Z 1.186

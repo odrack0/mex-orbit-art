@@ -1948,3 +1948,51 @@ Medido: 2 188 tris, caja 1,23 × 2,02 × 0,39, una malla, `validar-modelo.py` **
 `assets/npcs/egida.glb` + `data/npcs/egida.json`, en el bestiario (MOVIMIENTO 0,022). **En `npc_catalog` desde la
 migración 2026.12.31.4** (3 en el 1-1 de dev, 4600/5600, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 **13,4 %** (lo de abajo del casco y lo que tapan las placas).
+
+## NPC mecánico por código: el Monolito-18 (31-dic-2026)
+
+Un **cubo** de blindaje oscuro en franjas, con ventanas de luz; **esquineras** de marfil con doble raya roja
+en las ocho esquinas; **tiras de luz** ámbar en las cuatro aristas verticales; arriba, un **reactor** de
+cúpula ámbar con cuatro vigas en aspa; y una **compuerta** por cara, la de proa abierta (el hangar). Láminas
+en `source/3d-models/procedural/monolito-18/concepto/`. Es un NPC. **Las Égidas son sus protectoras** (lo dijo
+el usuario al encargarlo): es dato de diseño, hoy no hay nada en el server que las ate.
+
+```bash
+blender --background --factory-startup --python tools/monolito-volumenes.py -- source/3d-models/procedural/monolito-18
+SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
+```
+
+Ejes: hangar abierto hacia +Y, alto en Z; unidad = el lado del cubo (de −0,5 a 0,5). Casi todo sale de una
+primitiva, `placa()`: octágonos apilados a lo largo de un eje **local** y llevados a su sitio con una matriz
+(`en_techo()` para lo que va apoyado en horizontal, con giro y espejo; `en_cara(k)` para lo que va pegado a
+una de las cuatro caras). El cubo es **una sola piel en escalera** (franjas que salen y franjas hundidas), sin
+tapas interiores. `torno()` hace el reactor. El atributo `tono` vale 1 en la cara de fuera de cada placa: así
+la pintura sabe cuál es la cara vista aunque la pieza esté de pie; `borde` da la clase de pieza de marfil.
+
+**El hangar va pintado, no modelado.** La boca abierta es una placa (`BOCA`) con el hueco oscuro, las pistas
+de luz y un resplandor de fondo: a tamaño de juego se lee abierto y no cuesta la cavidad.
+
+Diales de forma: `MEDIO` / `HUNDE` / `FRANJAS` / `ALTO` / `ARISTA` (el cubo), `COLUMNA` (parte en dos cada
+tira de luz), `ESQUINERA` / `ESQUINERA_POS`, `VIGA` / `VIGA_RADIO`, `PANEL` / `PANEL_RADIO` (los cuatro del
+techo), `BASE`, `CUPULA_RADIO` / `CUPULA_Z` / `CUPULA_ALTO` / `CUPULA_ANILLOS`, `REACTOR_LADOS`,
+`COMPUERTA_Z`, `MARCO`, `HOJA`, `BOCA`, `DINTEL` / `DINTEL_SUBE`.
+
+Diales de pintura: `CASCO_SOMBRA` / `CASCO` / `CASCO_CANTO`, `PLACAS` (escala del Voronoi de celdas cuadradas
+que da un tono por placa), `VENTANAS` / `VENTANA_CUANTAS` / `VENTANA_TAMANO` / `VENTANA_LUZ`, `ARISTA_LUZ`,
+`MARFIL_SOMBRA` / `MARFIL`, `ROJO_SOMBRA` / `ROJO`, `ACERO_SOMBRA` / `ACERO`, `OXIDO`, `AMBAR` /
+`AMBAR_CLARO`, `ROCE`, `RAYA` (doble raya de las esquineras), `RANURA` (la de las vigas), `HOJA_JUNTA` /
+`JUNTA_TONO`, `CELDAS` / `CELDA_LINEA` / `CUPULA_LUZ`, `PISTAS` / `PISTA_ANCHO` / `HANGAR_FONDO` /
+`HANGAR_LUZ`. Los colores salen de la calibración de la Égida (ámbar con verde 0,20; marfil con poco rojo).
+
+Afinado: la primera forma daba 1 776 tris (por debajo del mínimo de 2 000 de la norma); se añadieron los
+cuatro paneles del techo, dos franjas más y más lados y anillos en la cúpula.
+
+Medido: 2 088 tris, caja 1,14 × 1,14 × 1,19, una malla, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/monolito.glb` + `data/npcs/monolito.json` (230 px, el más grande de los hechos por código), en
+el bestiario (MOVIMIENTO 0,013). **Sin alta en `npc_catalog`.** Norma low-poly (`--type=npc_normal
+--screen-size 230`): **1 error**, triángulos nunca visibles **14,0 %** (la cara de abajo y lo que tapan las
+piezas pegadas).
+
+**El bestiario se quedó sin tiempo.** Con 26 especies el tope total de 60 s del modo bestiario
+(`timeouts.bestiary_sec` en `data/config/autotest.json` del cliente) saltó justo en el Monolito, el último:
+no era el modelo. Subido a 90 s.

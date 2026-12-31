@@ -135,6 +135,21 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Sin animación.** Los brazos tienen bisagra pero no se mueven; solo respira la luz.
 - [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.31.4`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Monolito-18
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario lo vea.
+- [ ] **Las Égidas lo protegen.** Dato de diseño del usuario; no hay nada en el server ni en el cliente que
+  lo haga (escolta, aparecer juntos, defenderlo). Falta decidir cómo.
+- [ ] **El hangar va pintado.** No hay cavidad ni interior, ni los drones que salen de él en el concepto.
+- [ ] **Sin estados.** El concepto trae reposo / impacto / despliegue (la compuerta se abre); aquí la de proa
+  está siempre abierta y las otras tres siempre cerradas.
+- [ ] **Las tiras de las aristas salen a trazos** (las franjas hundidas quedan tras la columna); en el
+  concepto son continuas.
+- [ ] **Faltan las antenas** del techo y el relieve fino del blindaje (va pintado, por tono de placa).
+- [ ] **Tamaño.** 230 px provisional: es grande en pantalla; falta decidirlo viéndolo junto a las Égidas.
+- [ ] **Malla enterrada.** 14,0 % de triángulos nunca visibles (norma: 5 %).
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda
