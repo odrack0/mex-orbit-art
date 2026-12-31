@@ -99,6 +99,17 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Error de la norma low-poly.** 7,6 % de triángulos nunca visibles (tapas de piezas enterradas).
 - [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.31.1`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Prisma-15
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Un tercio de la malla va enterrado.** 33,6 % de triángulos nunca visibles (norma: 5 %): las bases de
+  las agujas se cruzan en el centro. Arreglo posible: nacer cada aguja más afuera (`ARRANQUE`) y sin tapa de base.
+- [ ] **El cristal no es translúcido.** Es opaco con facetas pintadas; el concepto tiene refracción y arcoíris.
+- [ ] **Los satélites no flotan ni orbitan.** Van fijos en la malla; piden animación o nodos aparte.
+- [ ] **Sin estado de sobrecarga.** El concepto trae una variante violeta; no hay nada en el cliente que la use.
+- [ ] **El cristal grande es una aguja más ancha**, no el prisma hexagonal de punta en cincel del concepto.
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda

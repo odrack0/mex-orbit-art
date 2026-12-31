@@ -1773,3 +1773,43 @@ cliente: `assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (
 `npc_catalog` desde la migración `2026.12.31.1` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 7,6 % (tapas de las piezas enterradas; bajó de 12,4 % al quitar el fondo de los cordones); dentro del rango de
 triángulos (2 000–4 000), con unos 230 de margen.
+
+## NPC mineral por código: el Prisma-15 (31-dic-2026)
+
+Bicho mineral: un **racimo de cristales** de hielo que irradian de un **núcleo** (octaedro azul oscuro con un
+rayo cian, arriba y en el centro), un **cristal grande** en diagonal y **tres octaedros satélite** sueltos
+alrededor. Láminas en `source/3d-models/procedural/prisma-15/concepto/`. Es un NPC.
+
+```bash
+blender --background --factory-startup --python tools/prisma-volumenes.py -- source/3d-models/procedural/prisma-15
+SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
+```
+
+Ejes: alto en Z. Unidad = del eje del núcleo a la punta de las cuatro agujas cardinales. Primitivas:
+`cristal()` (aguja facetada: base, hombro, bisel opcional, punta) y `octaedro()` (núcleo y satélites). Todo con
+**sombreado plano**: cada cara con su normal, que es lo que lo hace leerse como cristal. El racimo sale de un
+generador con semilla fija: **cambiar `SEMILLA` cambia el racimo entero**.
+
+Diales de forma: `SEMILLA`, `NUCLEO_POS` / `NUCLEO_FORMA`, `PRINCIPALES` / `PRINCIPAL_LARGA` /
+`PRINCIPAL_CORTA` / `PRINCIPAL_ANCHO` / `PRINCIPAL_ELEVA` / `PRINCIPAL_LADOS` (las doce del plano; las cuatro
+cardinales son las largas), `GRANDE` (acimut, elevación, largo, ancho) / `GRANDE_LADOS`, `RELLENO` /
+`RELLENO_ELEVA` / `RELLENO_LARGO` / `RELLENO_LARGO_ARRIBA` / `RELLENO_ANCHO` / `RELLENO_LADOS`, `BARBA` /
+`BARBA_ELEVA` / `BARBA_LARGO` (las que cuelgan), `HOMBRO` / `HOMBRO_PRINCIPAL` / `BISEL` / `PLANO` (el perfil
+de cada aguja), `ARRANQUE`, `SATELITES` (acimut, radio, altura) y `SATELITE_FORMA`.
+
+Diales de pintura: `HONDO` / `AZUL` / `HIELO` con `FACETA` / `FACETA_RANGO` (cada cara toma su tono según
+hacia dónde mira su normal: es lo que separa una faceta de la vecina), `PUNTA_CLARA`, `TONO_PESO`, `IRIS_A/B/C`
+/ `IRIS_UMBRAL` / `IRIS_PESO` (vetas irisadas), `FISURA` / `FISURA_ANCHO` / `FISURA_ESCALA`, `CRISTAL_LUZ` /
+`CRISTAL_LUZ_HASTA` / `CRISTAL_LUZ_FUERZA` (resplandor azul en la base de cada aguja), `CRISTAL_METAL` /
+`CRISTAL_RUGOSO`, `NUCLEO*`, `RAYO` / `RAYO_CENTRO` / `RAYO_ANCHO` / `RAYO_TUERCE` / `RAYO_HALO` y
+`SATELITE_HIELO` / `SATELITE_AZUL` / `SATELITE_CORTE`.
+
+Afinado: con el relleno a 0,34–0,70 de largo no asomaba entre las agujas principales y con el hombro a
+0,55–0,80 las puntas salían romas; quedó en 0,45–0,88 y el hombro de las principales en 0,28–0,45. Las fisuras
+a escala 7 y ancho 0,009 eran garabatos; quedaron en 3,5 y 0,005. En el juego el sol cálido tiñe de crema las
+caras que miran arriba: se lee como refracción y se dejó.
+
+Medido: 2 196 tris, caja 2,05 × 2,00 × 1,08, una malla, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/prisma.glb` + `data/npcs/prisma.json`, en el bestiario (MOVIMIENTO 0,012). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+**33,6 %**: las bases de las agujas se entierran unas en otras en el centro del racimo.
