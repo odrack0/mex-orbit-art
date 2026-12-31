@@ -1930,7 +1930,21 @@ Afinado: las placas blancas se estrecharon (`PLACA_ANCHO` 0,100 → 0,084; las d
 salía **amarillo** en el juego → `AMBAR` (1, 0,20, 0) y `AMBAR_CLARO` (1, 0,36, 0,02); el blanco neutro
 salía rosado por la luz ambiente cálida → `MARFIL` (0,45, 0,56, 0,59), con menos rojo.
 
-Medido: 2 016 tris, caja 1,23 × 2,00 × 0,37, una malla, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/egida.glb` + `data/npcs/egida.json`, en el bestiario (MOVIMIENTO 0,013). **Sin alta en
+**2.ª pasada (31-dic-2026): mentón, cuernos, quiebro y boca de propulsor.**
+
+- **Mentón facetado.** `MENTON` pasa a tres niveles que se ensanchan al subir (de frente queda en facetas) y
+  se añade `FRONTAL` / `FRONTAL_Y`, la placa blanca del frente del escudo (clase `LISO`: sin raya ni juntas).
+  Queda a proa: con la cámara del juego solo se ve cuando el bicho gira.
+- **Cuernos anchos.** `ESCUDO_ANCHO` en la punta 0,055 → 0,092 y `ESCUDO_CHAFLAN` 0,022 → 0,030; la placa
+  blanca se acorta (`PLACA_ANGULO` 76 → 70) y cada cuerno acaba en un bloque azul.
+- **Quiebro en los brazos.** `BRAZO_PLACA` es estrecha junto a la bisagra y se abre en diagonal entre
+  y = −0,05 y −0,15. `viga()` reparte ahora `fv` por **distancia** y no por índice de sección: así la raya y
+  las rendijas no se mueven al añadir secciones.
+- **Boca de propulsor.** El brazo acaba en una caja más alta que él (escalón, tres secciones nuevas en
+  `BRAZO`) con la cara de popa en rampa; la luz (`PROPULSOR`) asoma por la rampa, enmarcada en azul, y se ve
+  desde arriba y desde atrás.
+
+Medido: 2 188 tris, caja 1,23 × 2,02 × 0,39, una malla, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/egida.glb` + `data/npcs/egida.json`, en el bestiario (MOVIMIENTO 0,022). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
-**12,8 %** (lo de abajo del casco y lo que tapan las placas).
+**13,4 %** (lo de abajo del casco y lo que tapan las placas).

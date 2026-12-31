@@ -126,11 +126,10 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Égida-17
 
-- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
-- [ ] **El escudo es un arco liso.** En el concepto el frente tiene un mentón facetado con muesca y los
-  cuernos acaban en un bloque azul ancho; aquí hay un mentón simple y los cuernos se afinan.
-- [ ] **Los brazos son rectos.** En el concepto la placa hace un quiebro y lleva un escalón hacia el
-  propulsor, que es una boca rectangular con marco; aquí es un bloque de luz en la punta.
+- [ ] **Dictamen del parecido.** 2.ª pasada (mentón, cuernos anchos, quiebro, boca de propulsor), solo en el
+  bestiario. Falta que el usuario la vea.
+- [ ] **El mentón no tiene muesca.** Es facetado y lleva su placa blanca, pero falta la muesca central del
+  concepto; además queda a proa y la cámara del juego casi no lo enseña.
 - [ ] **Bisagras gruesas y simples.** Son un cilindro con banda de oro; faltan los discos concéntricos.
 - [ ] **Malla enterrada.** 12,8 % de triángulos nunca visibles (norma: 5 %).
 - [ ] **Sin animación.** Los brazos tienen bisagra pero no se mueven; solo respira la luz.

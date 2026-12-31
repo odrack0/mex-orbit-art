@@ -33,16 +33,19 @@ ESCUDO_CENTRO_Y = 0.385             # centro del circulo
 ESCUDO_RADIO = 0.615                # radio del canto de fuera
 ESCUDO_ANGULO = 85.0                # medio arco, en grados (90 = media circunferencia)
 ESCUDO_TRAMOS = 20
-ESCUDO_ANCHO = (0.125, 0.055)       # medio ancho radial en el centro y en la punta de los cuernos
+ESCUDO_ANCHO = (0.125, 0.092)       # medio ancho radial en el centro y en la punta de los cuernos
 ESCUDO_Z = (-0.140, -0.080, 0.050)  # z de abajo en el centro, z de abajo en los cuernos, z de arriba
-ESCUDO_CHAFLAN = (0.040, 0.022)     # en el centro y en los cuernos
-PLACA_ANGULO = 76.0                 # la placa blanca de encima: algo mas corta que el escudo
+ESCUDO_CHAFLAN = (0.040, 0.030)     # en el centro y en los cuernos
+PLACA_ANGULO = 70.0                 # la placa blanca de encima: algo mas corta que el escudo
 PLACA_ANCHO = (0.084, 0.034)
 PLACA_Z = (0.040, 0.088)
 PLACA_CHAFLAN = 0.014
 PLACA_DENTRO = 0.012                # cuanto se mete desde el canto de fuera
-MENTON = [(0.170, 0.050, 0.030, -0.185), (0.170, 0.060, 0.030, -0.120)]     # bloque: (medio ancho, medio largo, chaflan, z)
-MENTON_Y = 0.900
+# bloque: (medio ancho, medio largo, chaflan, z). El menton se ensancha al subir: queda facetado de frente
+MENTON = [(0.130, 0.045, 0.035, -0.200), (0.200, 0.075, 0.050, -0.140), (0.230, 0.085, 0.050, -0.080)]
+MENTON_Y = 0.905
+FRONTAL = [(0.150, 0.020, 0.012, -0.070), (0.150, 0.020, 0.012, 0.045)]     # la placa blanca del frente
+FRONTAL_Y = 0.992
 # el reactor
 REACTOR = (0.0, 0.560)              # centro en planta
 BASE = [(0.190, -0.125), (0.228, -0.070), (0.228, 0.030), (0.205, 0.050)]   # torno: (radio, z)
@@ -55,13 +58,17 @@ REACTOR_LADOS = 20
 GRAPA = [(0.036, 0.036, 0.010, 0.040), (0.036, 0.036, 0.010, 0.112), (0.026, 0.026, 0.008, 0.122)]
 GRAPA_RADIO = 0.186                 # las cuatro abrazaderas del aro, en cruz
 # los brazos. viga: secciones (y, centro en x, medio ancho, z de abajo, z de arriba, chaflan)
+# el brazo acaba en la CAJA del propulsor: mas alta que el brazo (escalon) y con la boca en rampa
 BRAZO = [(0.300, 0.255, 0.058, -0.045, 0.040, 0.020), (0.180, 0.255, 0.086, -0.058, 0.045, 0.026),
          (-0.300, 0.250, 0.086, -0.052, 0.050, 0.026), (-0.800, 0.245, 0.064, -0.036, 0.050, 0.020),
-         (-0.950, 0.245, 0.050, -0.026, 0.046, 0.015)]
-BRAZO_PLACA = [(0.230, 0.264, 0.056, 0.036, 0.074, 0.012), (-0.300, 0.259, 0.060, 0.040, 0.080, 0.012),
-               (-0.700, 0.252, 0.046, 0.042, 0.074, 0.010), (-0.850, 0.248, 0.028, 0.042, 0.062, 0.008)]
-PROPULSOR = [(0.038, 0.040, 0.008, -0.016), (0.038, 0.040, 0.008, 0.036)]
-PROPULSOR_POS = (0.245, -0.962)
+         (-0.860, 0.245, 0.062, -0.040, 0.066, 0.018), (-0.925, 0.245, 0.060, -0.040, 0.066, 0.018),
+         (-1.000, 0.245, 0.056, -0.036, 0.016, 0.010)]
+# la placa lleva un QUIEBRO: estrecha junto a la bisagra, se abre en diagonal entre y = -0.05 y -0.15
+BRAZO_PLACA = [(0.230, 0.272, 0.040, 0.036, 0.072, 0.012), (-0.050, 0.270, 0.042, 0.038, 0.076, 0.012),
+               (-0.150, 0.257, 0.064, 0.040, 0.082, 0.012), (-0.550, 0.253, 0.060, 0.042, 0.080, 0.012),
+               (-0.740, 0.250, 0.046, 0.042, 0.074, 0.010), (-0.840, 0.248, 0.026, 0.042, 0.062, 0.008)]
+PROPULSOR = [(0.040, 0.050, 0.008, -0.018), (0.040, 0.050, 0.008, 0.046)]    # la luz: asoma por la rampa de la boca
+PROPULSOR_POS = (0.245, -0.955)
 BISAGRA = (0.165, 0.335, 0.300, 0.000, 0.078)       # x de dentro, x de fuera, y, z, radio
 BISAGRA_LADOS = 14
 HORQUILLA = ((0.110, 0.430, 0.000), (0.215, 0.315, 0.000), 0.034)     # del reactor a la bisagra: p0, p1, radio
@@ -70,7 +77,7 @@ PISTON_FUNDA = ((0.160, 0.130, -0.008), (0.160, -0.030, -0.008), 0.033)
 PISTON_LADOS = 8
 
 M_AZUL, M_BLANCO, M_METAL, M_REACTOR, M_LUZ = range(5)
-ESCUDO, BRAZOS = 0.0, 1.0           # atributo "borde" = de que pieza es la cara (para la pintura)
+ESCUDO, BRAZOS, LISO = 0.0, 1.0, 2.0     # atributo "borde" = de que pieza es la cara (para la pintura)
 
 
 # ----------------------------------------------------------------- primitivas
@@ -117,9 +124,9 @@ def bloque(bm, C, mat, cx, cy, niveles, clase=0.0):
 
 def viga(bm, C, mat, secciones, sx=1, clase=0.0):
     """Octagonos verticales barridos a lo largo de Y. fu = posicion a lo ancho del LOMO (-1..1 en la cara
-    de arriba), fv = avance a lo largo (0 en la primera seccion, 1 en la ultima)."""
-    n = len(secciones) - 1
-    loft(bm, C, mat, [[(Vector((sx * cx + dx, y, (z0 + z1) / 2 + dz)), dx / (a - c), j / n)
+    de arriba), fv = avance a lo largo, por distancia (0 en la primera seccion, 1 en la ultima)."""
+    ya, yb = secciones[0][0], secciones[-1][0]
+    loft(bm, C, mat, [[(Vector((sx * cx + dx, y, (z0 + z1) / 2 + dz)), dx / (a - c), (y - ya) / (yb - ya))
                        for dx, dz in octagono(a, (z1 - z0) / 2, c)]
                       for j, (y, cx, a, z0, z1, c) in enumerate(secciones)], clase)
 
@@ -178,6 +185,7 @@ def construir():
          lambda t: (_mezcla(PLACA_ANCHO[0], PLACA_ANCHO[1], t * t), PLACA_Z[0], PLACA_Z[1], PLACA_CHAFLAN,
                     PLACA_DENTRO), ESCUDO)
     bloque(bm, C, M_AZUL, 0.0, MENTON_Y, MENTON)
+    bloque(bm, C, M_BLANCO, 0.0, FRONTAL_Y, FRONTAL, LISO)
     # el reactor
     torno(bm, C, M_AZUL, REACTOR, BASE, REACTOR_LADOS)
     torno(bm, C, M_METAL, REACTOR, ARO, REACTOR_LADOS)
@@ -338,8 +346,8 @@ def _arbol(mat):
     roce = mate("GREATER_THAN", ruido(pos, 30.0, 3.0), ROCE)
     lomo = mate("GREATER_THAN", nz, 0.92)
     chaflan = entre(nz, 0.25, 0.92)
-    brazo = mate("GREATER_THAN", clase, 0.5)
-    escudo = no(brazo)
+    brazo = entre(clase, 0.5, 1.5)
+    escudo = mate("LESS_THAN", clase, 0.5)
 
     if mat.name == "Blanco":
         base = mezcla(mugre, MARFIL_SOMBRA, MARFIL)
@@ -348,7 +356,7 @@ def _arbol(mat):
                            y_(brazo, mate("LESS_THAN", mate("ABSOLUTE", mate("SUBTRACT", u, RAYA_BRAZO[0])), RAYA_BRAZO[1]),
                               entre(v, RAYA_BRAZO[2], RAYA_BRAZO[3]))))
         paso = mate("ADD", y_(escudo, mate("MULTIPLY_ADD", v, JUNTAS_ESCUDO, 0.5)), y_(brazo, mate("MULTIPLY", v, JUNTAS_BRAZO)))
-        junta = y_(mate("LESS_THAN", mate("FRACT", mate("ADD", paso, 8.0)), JUNTA_ANCHO), no(raya))
+        junta = y_(mate("LESS_THAN", mate("FRACT", mate("ADD", paso, 8.0)), JUNTA_ANCHO), no(raya), o_(escudo, brazo))
         branquia = y_(brazo, lomo, entre(v, BRANQUIAS[0], BRANQUIAS[1]), mate("LESS_THAN", mate("ABSOLUTE", u), BRANQUIAS[3]),
                       mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", mate("SUBTRACT", v, BRANQUIAS[0]),
                                                            BRANQUIAS[2] / (BRANQUIAS[1] - BRANQUIAS[0]))), 0.5))
