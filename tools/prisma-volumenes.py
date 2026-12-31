@@ -42,8 +42,13 @@ PRINCIPAL_LADOS = 6
 # el cristal grande, en diagonal
 GRANDE = (135.0, 20.0, 1.250, 0.175)    # acimut, elevacion, largo, ancho
 GRANDE_LADOS = 6
+GRANDE_PLANO = 0.72                 # cuanto se aplasta su seccion (1 = hexagono regular)
+GRANDE_GIRO = 0.0                   # giro de la seccion sobre su eje (radianes): cual de sus caras mira arriba
+GRANDE_FUSTE = (0.10, 0.78)         # entre que fracciones del largo va el fuste, de ancho constante
+GRANDE_BASE = 0.70                  # ancho de la base, en fraccion del fuste
+GRANDE_CINCEL = (0.06, 0.55)        # la punta es una arista, no un punto: grosor y ancho de esa arista
 # el relleno: agujas cortas por todas partes
-RELLENO = 78
+RELLENO = 86
 RELLENO_ELEVA = (-55.0, 22.0)       # de que elevacion a que elevacion (grados)
 RELLENO_LARGO = (0.450, 0.880)
 RELLENO_LARGO_ARRIBA = (0.380, 0.600)   # las que apuntan arriba (mas de 8 grados) van cortas: no tapan el nucleo
@@ -57,7 +62,9 @@ HOMBRO = (0.40, 0.65)               # a que fraccion del largo va el hombro (lo 
 HOMBRO_PRINCIPAL = (0.28, 0.45)     # el de las agujas principales y el cristal grande: mas bajo = punta mas larga
 BISEL = (0.60, 0.50)                # el anillo de antes de la punta: a que fraccion del tramo final va, y su ancho
 PLANO = (0.55, 0.85)                # cuanto se aplasta la seccion (1 = redonda), al azar
-ARRANQUE = 0.060                    # a que distancia del centro nace cada aguja
+ARRANQUE = 0.170                    # a que distancia del centro nace cada aguja (mas = menos malla enterrada)
+RAIZ = 0.30                         # ancho de la base de cada aguja, en fraccion de su hombro
+# las agujas no llevan tapa en la base: nacen bajo el nucleo, que es quien tapa el centro del racimo
 SATELITES = ((48.0, 1.000, 0.200), (198.0, 1.020, 0.120), (318.0, 0.990, 0.060))    # acimut, radio, altura
 SATELITE_FORMA = (0.075, 0.105, 0.105)
 
@@ -65,8 +72,8 @@ M_CRISTAL, M_NUCLEO = range(2)
 
 
 # ----------------------------------------------------------------- primitivas
-def loft(bm, C, mat, anillos, tono=0.0, borde=0.0):
-    """anillos: listas de (punto, fu, fv) con el mismo numero de esquinas. Cierra los dos extremos."""
+def loft(bm, C, mat, anillos, tono=0.0, borde=0.0, tapa_base=True):
+    """anillos: listas de (punto, fu, fv) con el mismo numero de esquinas. Cierra la punta y, si se pide, la base."""
     filas = []
     for anillo in anillos:
         fila = []
@@ -80,7 +87,8 @@ def loft(bm, C, mat, anillos, tono=0.0, borde=0.0):
         for i in range(n):
             i2 = (i + 1) % n
             bm.faces.new((filas[j][i], filas[j][i2], filas[j + 1][i2], filas[j + 1][i])).material_index = mat
-    bm.faces.new(filas[0][::-1]).material_index = mat
+    if tapa_base:
+        bm.faces.new(filas[0][::-1]).material_index = mat
     bm.faces.new(filas[-1]).material_index = mat
 
 
@@ -90,13 +98,27 @@ def cristal(bm, C, mat, origen, direccion, largo, ancho, lados, hombro, plano, g
     N = Matrix.Rotation(giro, 3, D) @ D.orthogonal().normalized()
     B = D.cross(N)
     O = Vector(origen)
-    tramos = [(0.0, 0.50), (hombro, 1.0)]
+    tramos = [(0.0, RAIZ), (hombro, 1.0)]
     if bisel:
         tramos.append((hombro + (1.0 - hombro) * BISEL[0], BISEL[1]))
     tramos.append((1.0, 0.03))
     anillos = [[(O + D * (largo * t) + (N * cos(2 * pi * i / lados) + B * sin(2 * pi * i / lados) * plano) * (ancho * k),
                  i / lados, t) for i in range(lados)] for t, k in tramos]
-    loft(bm, C, mat, anillos, tono=tono)
+    loft(bm, C, mat, anillos, tono=tono, tapa_base=False)
+
+
+def prisma(bm, C, mat, origen, direccion, largo, ancho, lados, plano, giro, tono):
+    """El cristal grande: fuste de ancho constante y punta en cincel (acaba en una arista)."""
+    D = Vector(direccion).normalized()
+    N = Matrix.Rotation(giro, 3, D) @ D.orthogonal().normalized()
+    B = D.cross(N)
+    O = Vector(origen)
+    # (avance, escala a lo ancho, escala a lo grueso)
+    tramos = [(0.0, GRANDE_BASE, GRANDE_BASE), (GRANDE_FUSTE[0], 1.0, 1.0), (GRANDE_FUSTE[1], 1.0, 1.0),
+              (1.0, GRANDE_CINCEL[1], GRANDE_CINCEL[0])]
+    anillos = [[(O + D * (largo * t) + (N * cos(2 * pi * i / lados) * ka + B * sin(2 * pi * i / lados) * plano * kg) * ancho,
+                 i / lados, t) for i in range(lados)] for t, ka, kg in tramos]
+    loft(bm, C, mat, anillos, tono=tono, tapa_base=False)
 
 
 def octaedro(bm, C, mat, centro, radio, arriba, abajo, borde):
@@ -146,7 +168,10 @@ def construir():
               0.0 if cardinal else az.uniform(-PRINCIPAL_ELEVA, PRINCIPAL_ELEVA),
               PRINCIPAL_LARGA if cardinal else az.uniform(*PRINCIPAL_CORTA),
               az.uniform(*PRINCIPAL_ANCHO), PRINCIPAL_LADOS, bisel=True)
-    aguja(GRANDE[0], GRANDE[1], GRANDE[2], GRANDE[3], GRANDE_LADOS, bisel=True)
+    D = rumbo(GRANDE[0], GRANDE[1])
+    az.uniform(0, 1), az.uniform(0, 1), az.uniform(0, 1)    # los tres sorteos que gastaba como aguja: el racimo no cambia
+    prisma(bm, C, M_CRISTAL, D * ARRANQUE, D, GRANDE[2] - ARRANQUE, GRANDE[3], GRANDE_LADOS, GRANDE_PLANO, GRANDE_GIRO,
+           az.random())
     for _ in range(RELLENO):
         eleva = az.uniform(*RELLENO_ELEVA)
         aguja(az.uniform(0.0, 360.0), eleva,

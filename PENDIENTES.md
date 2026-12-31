@@ -101,13 +101,14 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Prisma-15
 
-- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
-- [ ] **Un tercio de la malla va enterrado.** 33,6 % de triángulos nunca visibles (norma: 5 %): las bases de
-  las agujas se cruzan en el centro. Arreglo posible: nacer cada aguja más afuera (`ARRANQUE`) y sin tapa de base.
+- [ ] **Dictamen del parecido.** 2.ª versión (cristal grande en prisma con cincel), solo en el bestiario.
+  Falta que el usuario la vea.
+- [ ] **Malla enterrada.** 17,1 % de triángulos nunca visibles (norma: 5 %; era 33,6 %): las agujas se siguen
+  cruzando cerca del centro. Bajarlo más pide repartirlas sin solape en vez de al azar.
 - [ ] **El cristal no es translúcido.** Es opaco con facetas pintadas; el concepto tiene refracción y arcoíris.
 - [ ] **Los satélites no flotan ni orbitan.** Van fijos en la malla; piden animación o nodos aparte.
 - [ ] **Sin estado de sobrecarga.** El concepto trae una variante violeta; no hay nada en el cliente que la use.
-- [ ] **El cristal grande es una aguja más ancha**, no el prisma hexagonal de punta en cincel del concepto.
+- [ ] **Justo sobre el mínimo de triángulos.** 2 128 contra 2 000–4 000: hay margen de sobra para más detalle.
 - [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
 
 ### Tábano-07

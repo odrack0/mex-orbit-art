@@ -1809,7 +1809,15 @@ Afinado: con el relleno a 0,34–0,70 de largo no asomaba entre las agujas princ
 a escala 7 y ancho 0,009 eran garabatos; quedaron en 3,5 y 0,005. En el juego el sol cálido tiñe de crema las
 caras que miran arriba: se lee como refracción y se dejó.
 
-Medido: 2 196 tris, caja 2,05 × 2,00 × 1,08, una malla, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/prisma.glb` + `data/npcs/prisma.json`, en el bestiario (MOVIMIENTO 0,012). **Sin alta en
+**2.ª pasada (misma mañana)**: el **cristal grande** deja de ser una aguja y pasa a `prisma()`: fuste hexagonal
+de ancho constante y **punta en cincel** (acaba en una arista). Diales: `GRANDE_PLANO` / `GRANDE_GIRO` /
+`GRANDE_FUSTE` / `GRANDE_BASE` / `GRANDE_CINCEL`. Gasta los mismos sorteos del generador que gastaba como aguja,
+así que el resto del racimo no cambió. Y las **agujas salen del centro**: `ARRANQUE` de 0,06 a 0,17, base más
+estrecha (`RAIZ` 0,30, antes 0,50 fijo) y **sin tapa en la base** (`loft(tapa_base=False)`): nacen bajo el
+núcleo, que es quien tapa el centro. Eso bajó los triángulos a 1 984, por debajo del mínimo de la norma
+(2 000), y `RELLENO` subió de 78 a 86.
+
+Medido (2.ª versión): 2 128 tris, caja 2,05 × 2,00 × 1,13, una malla, `validar-modelo.py` **APTO**. En el
+cliente: `assets/npcs/prisma.glb` + `data/npcs/prisma.json`, en el bestiario (MOVIMIENTO 0,021). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
-**33,6 %**: las bases de las agujas se entierran unas en otras en el centro del racimo.
+**17,1 %** (era 33,6 %): las agujas se siguen cruzando cerca del centro.

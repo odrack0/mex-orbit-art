@@ -1,2 +1,2 @@
-triangulos 2196
-caja       X 2.045  Y 2.000  Z 1.079
+triangulos 2128
+caja       X 2.045  Y 2.000  Z 1.128
