@@ -152,13 +152,12 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Manta-04 (nave, tres diseños: base, fuego, polar)
 
-`tools/manta-volumenes.py` · 1.ª versión, una malla y tres pinturas. Falta que el usuario la vea.
+`tools/manta-volumenes.py` · 2.ª pasada de pintura (base en metales; fuego y polar con más detalle). Falta que el usuario la vea.
 
 - [ ] **Verla en el juego.** Sin alta en el server; los colores no se han visto con la luz del juego.
 - [ ] **Decidir cómo se eligen los diseños.** Hoy son tres fichas de nave sueltas; el cliente no tiene sistema de diseños.
-- [ ] **Llamas.** Salen como manchas de ruido, no como lenguas que nacen en la proa.
 - [ ] **Forma.** El cuerpo es más estrecho que el del concepto, los brazos no se funden con él y los motores no tienen el detalle de la lámina (tubos curvos, rejillas modeladas).
-- [ ] **Rosas de los vientos.** Pequeñas: a tamaño de juego pueden no leerse.
+- [ ] **Rosas de los vientos.** Ampliadas, pero a tamaño de juego pueden seguir sin leerse.
 - [ ] **Norma low-poly.** 16 triángulos degenerados, 8 aristas no-manifold, 13,1 % nunca visibles.
 
 ### Nimbo-03 (nave)

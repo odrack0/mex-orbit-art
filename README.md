@@ -2162,3 +2162,30 @@ sitio (`juego-anclajes-<code>.png`). Norma low-poly: **3 errores** — 16 trián
 no-manifold, 13,1 % nunca visibles. En el cliente son tres fichas (`manta`, `manta_fuego`, `manta_polar`),
 cada una con su GLB. **No está dada de alta en el server ni se ha visto con la luz del juego**: los colores
 son los calibrados con la Nimbo, sin comprobar aquí.
+
+### 2.ª pasada de la Manta (31-dic-2026): base en metales, más detalle en fuego y polar
+
+Pedida por el usuario: «el diseño base dejémoslo sin color, solo metales; a los otros dos les falta más
+detalle a los colores, especialmente al de fuego». Solo cambia la pintura; la malla es la misma. **La tabla
+de diseños de arriba queda superada por esta:**
+
+| diseño | casco | acento | lo nuevo |
+|---|---|---|---|
+| base | `PLATA` | acero oscuro (ya no verde) | cristal ahumado, lente blanca fría; nada de color |
+| fuego | `CARBON` | amarillo | llamas en **lenguas**, juntas en brasa, filete rojo en los cristales, galones en las tapas, góndolas en degradado |
+| polar | `PLATA` | azul marino + segundo tono en manchas | camuflaje, filete claro en cristales y paneles, rosas mayores, banda clara en las tapas, raya de luz en las góndolas |
+
+Claves nuevas de `DISENOS`: `acento2` (segundo tono del acento, en manchas: `CAMO` escala y umbral),
+`filete` (color de la línea que bordea cristales y paneles: `FILETE`, `PANEL_FILETE`), `tapa` (`lisa`,
+`galon` con `GALON`, `banda` con `BANDA`) y `gondola` (`lisa`, `degradado` con `GONDOLA_FUEGO`, `raya` con
+`GONDOLA_RAYA`).
+
+**Las llamas ya no son ruido con umbral** (salían manchas): son lenguas que nacen en un origen —la proa en
+el cuerpo, la raíz en los brazos— y llegan hasta un largo que sube y baja en dientes torcidos por ruido.
+`LLAMA_CASCO` y `LLAMA_BRAZO` = (largo mínimo, lo que añaden las lenguas, lenguas por unidad de ancho);
+`LLAMA_RUIDO` = escala y fuerza de la torsión; `LLAMA_TONOS` = dónde pasa de amarillo a naranja y de naranja
+a rojo, del origen a la punta. Se fueron `LLAMA_ESCALA` y `LLAMA_UMBRAL`. Las juntas de chapa del diseño
+fuego van encendidas (`BRASA`, `BRASA_LUZ`). `ROSA_CASCO` pasó a (0,135, 0,045, 0,055) —la de antes quedaba
+medio tapada por la cúpula— y `ROSA_BRAZO` a radio 0,038.
+
+Medido: los tres **APTO**, 2 236 tris, cuatro marcadores. Sigue **sin verse con la luz del juego**.

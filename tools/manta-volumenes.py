@@ -228,14 +228,22 @@ RELIEVE = 0.006
 PLATA = ((0.200, 0.320, 0.380), (0.360, 0.540, 0.620))
 CARBON = ((0.016, 0.020, 0.026), (0.050, 0.060, 0.072))
 # Lo UNICO que cambia entre disenos. casco = (sombra, claro); acento; cristal = (fondo, faceta, cuanto emite);
-# luz = color de lo que emite; rotor = cuanto emite el aro de luz del rotor; patron = el dibujo del casco.
+# luz = color de lo que emite; rotor = cuanto emite el aro de luz del rotor; patron = el dibujo del casco;
+# acento2 = segundo tono del acento, en manchas (camuflaje); filete = la linea fina que bordea cristales y
+# paneles; tapa = el dibujo de la tapa de los motores (lisa, galon, banda); gondola = lisa, degradado o raya.
 DISENOS = {
-    "base": dict(casco=PLATA, acento=(0.085, 0.260, 0.030), cristal=((0.012, 0.045, 0.150), (0.060, 0.160, 0.360), 0.0),
-                 luz=(0.050, 0.350, 1.000), rotor=0.0, patron="franjas"),
-    "fuego": dict(casco=CARBON, acento=(0.800, 0.420, 0.000), cristal=((0.140, 0.035, 0.000), (0.420, 0.150, 0.000), 0.35),
-                  luz=(1.000, 0.200, 0.000), rotor=1.0, patron="llamas"),
-    "polar": dict(casco=PLATA, acento=(0.008, 0.045, 0.200), cristal=((0.012, 0.050, 0.170), (0.070, 0.200, 0.420), 0.0),
-                  luz=(0.000, 0.700, 1.000), rotor=1.0, patron="rosas"),
+    # base: SOLO METALES (pedido el 31-dic-2026): sin color de acento, el "acento" es acero oscuro
+    "base": dict(casco=PLATA, acento=(0.085, 0.125, 0.150), acento2=None,
+                 cristal=((0.015, 0.028, 0.042), (0.060, 0.100, 0.135), 0.0),
+                 luz=(0.550, 0.800, 1.000), rotor=0.0, patron="franjas", filete=None, tapa="lisa", gondola="lisa"),
+    "fuego": dict(casco=CARBON, acento=(0.800, 0.420, 0.000), acento2=None,
+                  cristal=((0.140, 0.035, 0.000), (0.420, 0.150, 0.000), 0.35),
+                  luz=(1.000, 0.200, 0.000), rotor=1.0, patron="llamas", filete=(0.750, 0.130, 0.000), tapa="galon",
+                  gondola="degradado"),
+    "polar": dict(casco=PLATA, acento=(0.008, 0.045, 0.200), acento2=(0.020, 0.130, 0.420),
+                  cristal=((0.012, 0.050, 0.170), (0.070, 0.200, 0.420), 0.0),
+                  luz=(0.000, 0.700, 1.000), rotor=1.0, patron="rosas", filete=(0.550, 0.800, 0.950), tapa="banda",
+                  gondola="raya"),
 }
 D = DISENOS[DISENO]
 PANZA = (0.020, 0.024, 0.030)           # la cara de abajo
@@ -243,8 +251,21 @@ MARCO = (0.022, 0.026, 0.032)           # el marco oscuro de los cristales
 MAQUINA = ((0.012, 0.014, 0.018), (0.050, 0.058, 0.068))    # motores y pilon
 BRONCE = ((0.110, 0.055, 0.012), (0.300, 0.170, 0.040))
 LLAMA = ((0.550, 0.020, 0.000), (0.900, 0.230, 0.000), (0.950, 0.620, 0.020))   # rojo, naranja, amarillo
-LLAMA_ESCALA = (7.0, 2.2, 7.0)          # el ruido de las llamas: estirado a lo largo de la eslora
-LLAMA_UMBRAL = (0.55, 0.62, 0.70)       # donde empieza el rojo, el naranja y el amarillo
+# las llamas son LENGUAS: nacen en un origen (la proa en el cuerpo, la raiz en los brazos) y llegan hasta un
+# largo que sube y baja en dientes. (largo minimo, lo que anaden las lenguas, lenguas por unidad de ancho)
+LLAMA_CASCO = (0.120, 0.520, 12.0)
+LLAMA_BRAZO = (0.300, 0.600, 1.5)
+LLAMA_RUIDO = (5.0, 1.2)                # escala y fuerza del ruido que tuerce las lenguas
+LLAMA_TONOS = (0.30, 0.55, 0.70, 0.95)  # del origen a la punta: amarillo -> naranja (de..a) -> rojo (de..a)
+BRASA = (0.400, 0.030, 0.000)           # fuego: las juntas de chapa, encendidas como brasa
+BRASA_LUZ = 0.35
+FILETE = 0.07                           # grueso del filete que bordea los cristales (en radios del cristal)
+PANEL_FILETE = 0.05                     # polar: grueso (en fu) del filete del borde del panel
+CAMO = (9.0, 0.55)                      # manchas del segundo tono del acento: escala y umbral del ruido
+GALON = (18.0, 0.35)                    # fuego: galones oscuros de la tapa del motor: cuantos por unidad y grueso
+BANDA = (-0.335, -0.300)                # polar: la banda clara de la tapa del motor: y de..a
+GONDOLA_FUEGO = (0.360, 0.460)          # fuego: la gondola pasa de amarillo a rojo entre estas y
+GONDOLA_RAYA = (-0.057, -0.041)         # polar: la raya de luz del costado de la gondola: z de..a
 LLAMA_LUZ = 0.30                        # cuanto emiten las llamas
 VIDRIO = (0.105, 0.360, 0.085, 0.150)   # cada cristal del cuerpo: centro (|x|, y) y radios (x, y)
 VIDRIO_MARCO = 1.22                     # hasta donde llega el marco oscuro (en radios del cristal)
@@ -257,8 +278,8 @@ FRANJA_BRAZO = 0.24                     # base: medio ancho (fu) de la franja de
 BLOQUE = (0.180, 0.260)                 # fuego: el bloque de acento del lomo: y de..a
 PANEL = (0.86, 0.200)                   # polar: el panel azul del cuerpo: hasta que fu y hasta que y
 PANEL_BRAZO = 0.70                      # polar: medio ancho (fu) del panel del brazo
-ROSA_CASCO = (0.105, 0.060, 0.058)      # polar: la rosa de los vientos del cuerpo: centro (|x|, y) y radio
-ROSA_BRAZO = (0.210, -0.150, 0.030)     # polar: la del brazo
+ROSA_CASCO = (0.135, 0.045, 0.055)      # polar: la rosa de los vientos del cuerpo: centro (|x|, y) y radio
+ROSA_BRAZO = (0.210, -0.150, 0.038)     # polar: la del brazo
 ASPAS = 12.0                            # aspas pintadas del rotor
 ROTOR_LUZ = (0.40, 0.47)                # el aro de luz del rotor (fv)
 MOTOR_LAMPARA = (-0.120, -0.040, 0.095, 0.125)  # la lampara del costado del motor: y de..a, z de..a
@@ -370,11 +391,20 @@ def _arbol(mat):
     casco = mezcla(mate("MULTIPLY_ADD", mugre, 0.7, 0.3), D["casco"][0], D["casco"][1])
     junta = mate("LESS_THAN", borde_voronoi(pos, PLACAS), PLACA_LINEA)
 
-    def llamas():
-        """(mascara, color) de las llamas del diseno fuego."""
-        f = ruido(pos, 1.0, 2.0, LLAMA_ESCALA)
-        color = mezcla(rampa(f, LLAMA_UMBRAL[1], LLAMA_UMBRAL[2]), mezcla(rampa(f, LLAMA_UMBRAL[0], LLAMA_UMBRAL[1]), LLAMA[0], LLAMA[1]), LLAMA[2])
-        return mate("GREATER_THAN", f, LLAMA_UMBRAL[0]), color
+    def acento():
+        c = mezcla(mugre, [x * 0.6 for x in D["acento"]], D["acento"])
+        if D["acento2"]:
+            c = mezcla(mate("GREATER_THAN", ruido(pos, CAMO[0], 2.0), CAMO[1]), c, D["acento2"])
+        return c
+
+    def llamas(s, a, d):
+        """(mascara, color) de las lenguas de fuego. s = distancia al origen, a = coordenada a lo ancho."""
+        tuerce = mate("MULTIPLY", ruido(pos, LLAMA_RUIDO[0], 2.0), LLAMA_RUIDO[1])
+        onda = mate("MULTIPLY", mate("ABSOLUTE", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY_ADD", a, d[2], tuerce)), 0.5)), 2.0)
+        r = mate("DIVIDE", s, mate("MULTIPLY_ADD", onda, d[1], d[0]))
+        t = LLAMA_TONOS
+        color = mezcla(rampa(r, t[2], t[3]), mezcla(rampa(r, t[0], t[1]), LLAMA[2], LLAMA[1]), LLAMA[0])
+        return mate("LESS_THAN", r, 1.0), color
 
     def rosa(cx, cy, radio):
         """Rosa de los vientos: dos estrellas de cuatro puntas (astroides), la segunda girada 45 y menor,
@@ -399,22 +429,31 @@ def _arbol(mat):
         base = mezcla(junta, casco, D["casco"][0])
         if D["patron"] == "franjas":
             franja = y_(libre, entre(apx, FRANJA_CASCO[0], FRANJA_CASCO[1]), entre(py, FRANJA_CASCO[2], FRANJA_CASCO[3]))
-            base = mezcla(franja, base, mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"]))
+            base = mezcla(franja, base, acento())
         elif D["patron"] == "llamas":
-            fuego, color = llamas()
-            fuego = y_(libre, fuego)
+            fuego, color = llamas(mate("SUBTRACT", SENSOR[0], py), apx, LLAMA_CASCO)
+            fuego = y_(no(vidrio), no(marco), mate("GREATER_THAN", nz, -0.15), fuego)
             bloque = y_(libre, no(fuera_lomo), entre(py, BLOQUE[0], BLOQUE[1]))
+            brasa = y_(junta, libre, no(fuego))
+            base = mezcla(brasa, base, BRASA)
             base = mezcla(fuego, base, color)
             base = mezcla(bloque, base, D["acento"])
-            emite = mezcla(mate("MULTIPLY", fuego, LLAMA_LUZ), negro, color)
+            emite = mezcla(mate("MULTIPLY", brasa, BRASA_LUZ), negro, BRASA)
+            emite = mezcla(mate("MULTIPLY", fuego, LLAMA_LUZ), emite, color)
         else:
             panel = y_(libre, fuera_lomo, mate("LESS_THAN", u, PANEL[0]), mate("LESS_THAN", py, PANEL[1]))
             dibujo = y_(panel, rosa(*ROSA_CASCO))
-            base = mezcla(panel, base, mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"]))
+            base = mezcla(panel, base, acento())
+            borde = y_(libre, fuera_lomo, entre(u, PANEL[0], PANEL[0] + PANEL_FILETE), mate("LESS_THAN", py, PANEL[1]))
+            base = mezcla(borde, base, D["filete"])
             base = mezcla(dibujo, base, D["casco"][1])
         faceta = color_voronoi(pos, FACETAS)
         base = mezcla(vidrio, base, mezcla(faceta, D["cristal"][0], D["cristal"][1]))
         base = mezcla(marco, base, MARCO)
+        if D["filete"]:
+            filete = y_(arriba, fuera_lomo, mate("GREATER_THAN", elipse, VIDRIO_MARCO ** 2),
+                        mate("LESS_THAN", elipse, (VIDRIO_MARCO + FILETE) ** 2))
+            base = mezcla(filete, base, D["filete"])
         base = mezcla(mate("LESS_THAN", nz, -0.15), base, PANZA)
         if D["cristal"][2] > 0.0:
             emite = mezcla(mate("MULTIPLY", vidrio, D["cristal"][2]), emite, mezcla(faceta, D["cristal"][0], D["cristal"][1]))
@@ -431,22 +470,29 @@ def _arbol(mat):
         es_viga = y_(mate("LESS_THAN", au, 1.5), mate("GREATER_THAN", nz, 0.5))
         base = mezcla(junta, casco, D["casco"][0])
         if D["patron"] == "franjas":
-            base = mezcla(y_(es_viga, mate("LESS_THAN", au, FRANJA_BRAZO)), base, D["acento"])
+            base = mezcla(y_(es_viga, mate("LESS_THAN", au, FRANJA_BRAZO)), base, acento())
         elif D["patron"] == "llamas":
-            fuego, color = llamas()
+            fuego, color = llamas(v, u, LLAMA_BRAZO)
             fuego = y_(es_viga, fuego)
             base = mezcla(fuego, base, color)
             emite = mezcla(mate("MULTIPLY", fuego, LLAMA_LUZ), negro, color)
         else:
             panel = y_(es_viga, mate("LESS_THAN", au, PANEL_BRAZO))
-            base = mezcla(panel, base, D["acento"])
+            base = mezcla(panel, base, acento())
+            base = mezcla(y_(es_viga, entre(au, PANEL_BRAZO, PANEL_BRAZO + 0.12)), base, D["filete"])
             base = mezcla(y_(panel, rosa(*ROSA_BRAZO)), base, D["casco"][1])
         altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.10), junta)
     elif mat.name == "Oscuro":
         base = mezcla(mugre, MAQUINA[0], MAQUINA[1])
         metal, rug = 0.3, 0.5
     elif mat.name == "Color":           # gondolas
-        base = mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"])
+        base = acento()
+        if D["gondola"] == "degradado":
+            base = mezcla(rampa(py, GONDOLA_FUEGO[0], GONDOLA_FUEGO[1]), base, LLAMA[0])
+        elif D["gondola"] == "raya":
+            raya = y_(mate("GREATER_THAN", mate("ABSOLUTE", nx), 0.7), entre(pz, GONDOLA_RAYA[0], GONDOLA_RAYA[1]))
+            base = mezcla(raya, base, [c * 0.06 for c in D["luz"]])
+            emite = mezcla(raya, negro, D["luz"])
         altura = mate("MULTIPLY", grano, 0.10)
     elif mat.name == "Motor":
         tapa = mate("LESS_THAN", py, MOTOR_TAPA)
@@ -456,7 +502,14 @@ def _arbol(mat):
         rejilla = y_(popa, mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", pz, 55.0)), 0.45), mate("LESS_THAN", au, 0.72))
         lampara = y_(no(tapa), mate("GREATER_THAN", mate("ABSOLUTE", nx), 0.7),
                      entre(py, MOTOR_LAMPARA[0], MOTOR_LAMPARA[1]), entre(pz, MOTOR_LAMPARA[2], MOTOR_LAMPARA[3]))
-        base = mezcla(tapa, maquina, mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"]))
+        base = mezcla(tapa, maquina, acento())
+        if D["tapa"] == "galon":
+            lejos = mate("ABSOLUTE", mate("SUBTRACT", apx, MOTOR_X))
+            galon = y_(tapa, mate("GREATER_THAN", nz, 0.7),
+                       mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", mate("ADD", py, lejos), GALON[0])), GALON[1]))
+            base = mezcla(galon, base, MAQUINA[0])
+        elif D["tapa"] == "banda":
+            base = mezcla(y_(tapa, entre(py, BANDA[0], BANDA[1])), base, D["casco"][1])
         base = mezcla(rejilla, base, MAQUINA[0])
         if D["rotor"] > 0.0:
             base = mezcla(lampara, base, [c * 0.06 for c in D["luz"]])
