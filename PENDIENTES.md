@@ -67,6 +67,21 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Error de la norma low-poly.** 9,7 % de triángulos nunca visibles (tapas de piezas enterradas).
 - [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.30.4`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Tríada-13
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Pivote en la caja o en el ojo.** Está en el centro de la caja porque el validador rechaza el otro; así
+  el ojo queda 0,21 a proa y al girar se desplaza. Dial: `PIVOTE_EN_OJO` en `tools/triada-volumenes.py`. Si se
+  prefiere el ojo, hay que enseñarle la simetría triple a `validar-modelo.py`.
+- [ ] **Los tentáculos se ven poco desde arriba.** Cuelgan bajo el cuerpo; en el juego asoman finos entre los
+  brazos. Diales: `TENTACULO` y `TENTACULO_FIN`.
+- [ ] **Detalle que falta frente al concepto.** Remaches y rebaje de los marcos, bandas de los acoples, vetas
+  del iris (están, pero no se leen a 190 px). Hay margen: 2 390 triángulos contra 2 000–4 000.
+- [ ] **Sin animación.** Los tentáculos piden moverse; hoy solo late la luz.
+- [ ] **Sin marcadores de cañón.** Tiene seis cañones y los disparos no salen de ellos.
+- [ ] **Error de la norma low-poly.** 9,8 % de triángulos nunca visibles (tapas de piezas enterradas).
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda

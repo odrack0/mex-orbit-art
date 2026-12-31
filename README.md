@@ -1669,3 +1669,45 @@ Medido (2.ª versión): 2 808 tris, caja 1,06 × 2,01 × 0,84, una pieza, `valid
 `assets/npcs/abisal.glb` + `data/npcs/abisal.json`, en el bestiario (MOVIMIENTO 0,012). En
 `npc_catalog` desde la migración `2026.12.30.4` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 9,7 % (tapas de las piezas enterradas unas en otras); dentro del rango de triángulos (2 000–4 000).
+
+## NPC mixto por código: la Tríada-13 (30-dic-2026)
+
+Séptimo bicho por código y el primero de **simetría triple**: cuerpo de piel verde con un ojo naranja arriba,
+tentáculos colgando y un pico, y tres brazos a 120° que acaban en acople de hierro, marco triangular hueco y
+dos cañones. Láminas en `source/3d-models/procedural/triada-13/concepto/`.
+
+```bash
+blender --background --factory-startup --python tools/triada-volumenes.py -- source/3d-models/procedural/triada-13
+#   SIN_TEXTURA=1 -> solo la forma y sus renders (segundos, para afinar la silueta)
+```
+
+Unidad = del eje del ojo a la boca de los cañones (radio 1); un brazo hacia +Y.
+
+| primitiva | qué es | para qué |
+|---|---|---|
+| `cuerpo()` | anillos horizontales con el radio modulado por el ángulo (lóbulos hacia los brazos y bultos) | cuerpo, ojo, párpado |
+| `barrido()` | una sección redonda llevada por una curva | brazos, acoples, cañones, tentáculos, pico, púas |
+| `marco()` | un contorno hueco con grosor | el marco triangular de cada brazo |
+
+**Diales de forma**: `BRAZOS` (ángulos), `CUERPO` / `CUERPO_LADOS` / `LOBULO` / `BULTO`, `OJO` / `PARPADO` /
+`OJO_LADOS`, `PUAS` / `PUA` / `PUA_SUBE`, `BRAZO` / `BRAZO_LADOS`, `ACOPLE` / `ACOPLE_LADOS`, `MARCO_FUERA` /
+`MARCO_DENTRO` / `MARCO_GROSOR`, `CANON` / `CANON_LADOS`, `TENTACULOS` / `TENTACULO` / `TENTACULO_FIN` /
+`TENTACULO_GIRO` / `TENTACULO_TRAMOS`, `PICO` / `PICO_RADIO` y `PIVOTE_EN_OJO`.
+
+**Diales de pintura**: `PIEL_SOMBRA` / `PIEL` / `PIEL_CLARA` y `ESCAMAS` (la piel es un Voronoi: cada celda una
+escama, clara en el lomo y oscura en el borde), `MOTA` / `MOTA_LUZ` / `MOTAS` / `MOTA_RADIO` (motas amarillas
+que emiten), `IRIS_CENTRO` / `IRIS_BORDE` / `IRIS_LUZ` / `IRIS_APAGA` y `PUPILA` (la rendija va a lo largo de
+Y), `HIERRO*` / `BRONCE` / `ROCE` (acoples y marcos) y `ACERO*` (cañones; la tapa de la punta es la boca, negra).
+
+**El pivote** (`PIVOTE_EN_OJO`): una figura de tres brazos no tiene la caja centrada en su eje. Con el pivote en
+el ojo gira sobre el ojo, pero `validar-modelo.py` lo **rechaza** («pivote desviado el 11,8 %»). Se dejó en el
+centro de la caja, que es lo que pide el contrato: el ojo queda 0,21 a proa del pivote y al girar se desplaza.
+Queda como decisión abierta en `PENDIENTES.md`.
+
+**Calibrado en el bestiario** (2 vueltas): el iris emitía con verde 0,20 y en el pico del pulso se iba a
+amarillo; se bajó a 0,11 y el pulso del cliente a un máximo de 2,4. Es la misma trampa del lima del Tenaza.
+
+Medido: 2 390 tris, caja 1,81 × 1,57 × 0,84, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/triada.glb` + `data/npcs/triada.json`, en el bestiario (MOVIMIENTO 0,021). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
+9,8 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).

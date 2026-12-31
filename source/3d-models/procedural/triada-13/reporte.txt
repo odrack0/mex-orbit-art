@@ -1,0 +1,2 @@
+triangulos 2390
+caja       X 1.814  Y 1.571  Z 0.844
