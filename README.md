@@ -2087,3 +2087,16 @@ Medido: **1 732 tris**, caja 0,74 × 1,11 × 0,52, una malla, `validar-modelo.py
 `assets/ships/nimbo.glb` + `data/ships/nimbo.json`. **Sin alta en `ship_catalog`**: ningún jugador la lleva.
 Norma low-poly (`--type=player_ship --screen-size 141`): **2 errores**, 20 aristas no-manifold y 30,8 % de
 triángulos nunca visibles (la tapa del casco bajo la cúpula, la base de la cúpula y las tapas de los tornos).
+
+### La Nimbo vuela en dev (31-dic-2026)
+
+Migración `2026.12.31.7` de `mex-orbit-data-base` (números de la Phoenix, provisionales) y las dos cuentas de
+dev con la Nimbo activa. Autotest completo OK. Capturas del juego en `renders/juego-cerca.png` y
+`renders/juego-vuelo.png`: el rojo se lee, la llama sale de `tobera_1` y la barra de vida queda en su sitio.
+
+Calibrado con esas capturas:
+
+- **Aluminio y acero, aún más fríos** (`ALUMINIO` 0,38 / 0,60 / 0,70): con 0,48 de rojo salían rosados.
+- **Interior del propulsor.** Los álabes pintados (`fract` sobre la vuelta) salían como un dibujo de
+  laberinto en el juego. Ahora es oscuro con resplandor ámbar que crece hacia el fondo (`TOBERA_LUZ`: cuánto
+  emite en la boca y en el fondo).

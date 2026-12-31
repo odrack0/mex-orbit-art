@@ -176,8 +176,8 @@ RELIEVE = 0.006
 
 ROJO_SOMBRA = (0.200, 0.004, 0.008)     # la pintura
 ROJO = (0.480, 0.012, 0.018)
-ALUMINIO_SOMBRA = (0.270, 0.360, 0.410) # la banda (con poco rojo: el ambiente lo anade)
-ALUMINIO = (0.480, 0.620, 0.690)
+ALUMINIO_SOMBRA = (0.210, 0.350, 0.420) # la banda (con poco rojo: el ambiente lo anade)
+ALUMINIO = (0.380, 0.600, 0.700)
 PANZA = (0.012, 0.012, 0.014)           # la panza acanalada
 PANZA_CLARA = (0.045, 0.045, 0.050)
 CRISTAL = (0.010, 0.010, 0.014)
@@ -185,7 +185,7 @@ CRISTAL_BRILLO = (0.070, 0.080, 0.100)  # el reflejo pintado del cristal
 MARCO = (0.050, 0.050, 0.056)           # el nervio y el aro de la cupula
 ASIENTO = (0.085, 0.032, 0.014)
 ACERO_SOMBRA = (0.120, 0.160, 0.185)
-ACERO = (0.340, 0.430, 0.480)
+ACERO = (0.270, 0.420, 0.490)
 OSCURO_SOMBRA = (0.018, 0.018, 0.020)
 OSCURO = (0.060, 0.060, 0.066)
 AMBAR = (1.000, 0.200, 0.000)           # lo que emite (con mas verde, en el juego sale amarillo)
@@ -201,7 +201,8 @@ NERVIO = 0.024              # medio ancho del nervio central de la cupula
 ARO = (-0.060, 0.55, 0.022) # el aro de la cupula: y donde nace, cuanto se inclina con la altura, medio grosor
 ASIENTO_CAJA = (-0.150, 0.040, 0.120, 0.215, 0.090)     # y, medio largo, z de..a, y a partir de que |x|
 LUZ_CABINA = (-0.020, 0.060, 0.075, 0.090)              # las luces de dentro: y, medio largo, z de..a
-ALETA_LUZ = (0.30, 0.60, 0.42, 0.58)    # la luz de la aleta: fu de..a (raiz a punta), fv de..a
+ALETA_LUZ = (0.30, 0.60, 0.42, 0.58)
+TOBERA_LUZ = (0.15, 0.85)   # el resplandor del fondo del propulsor: cuanto emite en la boca y en el fondo    # la luz de la aleta: fu de..a (raiz a punta), fv de..a
 
 
 def _arbol(mat):
@@ -339,11 +340,10 @@ def _arbol(mat):
         emite = mezcla(luz, negro, AMBAR)
         metal, rug = 0.4, 0.5
         altura = mate("MULTIPLY", grano, 0.15)
-    else:   # Tobera: el interior del propulsor, con alabes
-        alabe = mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", u, 18.0)), 0.5)
-        base = mezcla(alabe, OSCURO_SOMBRA, OSCURO)
-        metal, rug = 0.5, 0.45
-        altura = mate("MULTIPLY", alabe, 0.6)
+    else:   # Tobera: el interior del propulsor, oscuro, con resplandor hacia el fondo (fv = 0 boca, 1 fondo)
+        base = (0.030, 0.009, 0.000)
+        emite = mezcla(mate("MULTIPLY_ADD", rampa(v, 0.0, 1.0), TOBERA_LUZ[1] - TOBERA_LUZ[0], TOBERA_LUZ[0]), negro, AMBAR)
+        metal, rug = 0.2, 0.5
 
     mr = N.new("ShaderNodeCombineColor")
     mr.inputs[0].default_value = 1.0
