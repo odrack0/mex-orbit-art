@@ -2036,3 +2036,54 @@ montarlas: el master de cada una en `source/3d-models/<bicho>.glb` y su ficha de
 calibrados (tamaño, giro, pulso, huesos), en `source/3d-models/fichas-cliente/<bicho>.json`. Los GLB de juego
 con esqueleto (vex, vexor, ferox, vorax) no se copiaron: salen del master con `riguear-modelo.py` y los
 diales de este README, y siguen en el historial de git del cliente.
+
+## Primera NAVE por código: la Nimbo-03 (31-dic-2026)
+
+La primera nave y la más básica. Un **huevo**: casco bajo (panza negra acanalada, paneles rojos, banda de
+aluminio que envuelve la proa), **cúpula** de cristal oscuro encima, **cono** de proa, **un propulsor** a
+popa y dos **aletas**. Láminas en `source/3d-models/procedural/nimbo-03/concepto/`.
+
+```bash
+blender --background --factory-startup --python tools/nimbo-volumenes.py -- source/3d-models/procedural/nimbo-03
+SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
+```
+
+Ejes: proa hacia +Y, alto en Z; unidad ≈ la eslora. Lo nuevo frente a los NPCs:
+
+- **Formas curvas por tabla.** Casco y cúpula son un `loft()` de secciones a lo largo de la eslora; cada
+  tabla (`CASCO`, `CUPULA`) da pocos puntos de control y `curva()` los interpola (Catmull-Rom). La sección
+  es una superelipse (`*_CUADRA`: 1 = elipse, menos = más cuadrada).
+- **Las zonas del casco se pintan, no se modelan.** El casco es una sola piel con dos atributos (`fu` =
+  altura en la sección, 0 panza … 1 cintura; `fv` = eslora, 0 popa … 1 proa) y el shader decide qué es
+  panza, rojo o aluminio.
+- **Marcadores para el cliente.** Al exportar se añaden nodos vacíos `tobera_1` (su **escala** es el ancho
+  de la boca: el cliente la lee de ahí), `canon_izq` y `canon_der`. Se mueven con el pivote. No hace falta
+  `marcar-anclajes.py`: aquí las posiciones se conocen, no se miden.
+- `torno()` gira el perfil alrededor del eje **Y** (proa/popa), no del vertical.
+
+Diales de forma: `CASCO` (y, medio ancho, z de panza, z de cintura), `CASCO_ANILLOS` / `CASCO_LADOS` /
+`CASCO_CUADRA` / `CASCO_TECHO`, `CUPULA` (y, medio ancho, z de base, alto), `CUPULA_ANILLOS` /
+`CUPULA_LADOS` / `CUPULA_CUADRA`, `PROA` / `PROA_ARO` / `PROA_CONO`, `POPA` / `POPA_COLLAR` / `POPA_ARO` /
+`POPA_DENTRO`, `TORNO_LADOS`, `ALETA` (raíz y punta), `TOBERA_Y` / `TOBERA_ANCHO`, `CANON`.
+
+Diales de pintura: `ROJO_SOMBRA` / `ROJO`, `ALUMINIO_SOMBRA` / `ALUMINIO`, `PANZA` / `PANZA_CLARA`,
+`CRISTAL` / `CRISTAL_BRILLO` (el reflejo va pintado: la textura es opaca), `MARCO`, `ASIENTO`,
+`ACERO_SOMBRA` / `ACERO`, `OSCURO_SOMBRA` / `OSCURO`, `AMBAR`, `PANZA_HASTA`, `COSTILLAS`, `ALU_RAMPA` /
+`ALU_LINEA` (la línea del aluminio: a popa vale más de 1, o sea que no hay, y baja hacia la proa), `JUNTA`,
+`PANEL`, `LUZ_COSTADO`, `BRANQUIAS`, `NERVIO`, `ARO`, `ASIENTO_CAJA`, `LUZ_CABINA`, `ALETA_LUZ`.
+
+Afinado:
+
+- Con el aluminio hasta popa (`ALU_LINEA` 0,80) desde arriba no se veía rojo: solo cúpula y un aro gris. A
+  popa ya no hay aluminio.
+- El asiento pintado en el cristal salía como un cuadro naranja: más pequeño y oscuro.
+- **`view_anchors.tscn` no vale para juzgar color.** Ahí el aluminio salía marrón; pero la Phoenix, que en
+  el juego es gris, sale igual de roja en esa escena. Vale para los anclajes y la silueta. Aun así el
+  aluminio y el acero se dejaron con poco metal y gris frío (los valores del marfil de la Égida, que sí se
+  calibró en el bestiario). **El color de la Nimbo no se ha visto con la luz del juego.**
+
+Medido: **1 732 tris**, caja 0,74 × 1,11 × 0,52, una malla, `validar-modelo.py` **APTO**, marcadores
+`tobera_1`, `canon_izq`, `canon_der` (en su sitio en `renders/juego-anclajes.png`). En el cliente:
+`assets/ships/nimbo.glb` + `data/ships/nimbo.json`. **Sin alta en `ship_catalog`**: ningún jugador la lleva.
+Norma low-poly (`--type=player_ship --screen-size 141`): **2 errores**, 20 aristas no-manifold y 30,8 % de
+triángulos nunca visibles (la tapa del casco bajo la cúpula, la base de la cúpula y las tapas de los tornos).

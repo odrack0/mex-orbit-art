@@ -150,6 +150,19 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Verlo vivo en el 1-1.** Alta en dev hecha (migración `2026.12.31.5`, 2 en el mapa, sin escolta);
   falta que el usuario lo vea moverse y pelear, y el tamaño junto a las Égidas.
 
+### Nimbo-03 (nave)
+
+- [ ] **Dictamen del parecido.** 1.ª versión. Falta que el usuario la vea.
+- [ ] **Verla en el juego.** No está en `ship_catalog`: nadie la lleva, así que ni el color con la luz del
+  juego ni la llama del propulsor se han visto. La escena de anclajes no vale para el color.
+- [ ] **El cristal es opaco.** Asiento, luces de cabina y reflejo van pintados sobre la cúpula; no hay
+  interior ni transparencia.
+- [ ] **Proa.** En el concepto el aluminio forma una máscara con dos brazos hacia el cono; aquí es una
+  banda lisa. Faltan las rejillas del aluminio y de la cúpula.
+- [ ] **Propulsor.** El interior va pintado con álabes; no hay turbina modelada.
+- [ ] **Norma low-poly.** 20 aristas no-manifold y 30,8 % de triángulos nunca visibles (norma: 0 y 5 %).
+- [ ] **Tamaño.** 141 px, copiado de la Phoenix.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda
