@@ -1,2 +1,2 @@
-triangulos 2484
-caja       X 2.185  Y 2.034  Z 0.670
+triangulos 3484
+caja       X 2.185  Y 2.034  Z 0.690

@@ -1734,7 +1734,7 @@ SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
 Ejes: alto en Z, simétrica en X y en Y (el pivote cae solo en el eje de la boca). Unidad = del eje a la punta de
 los bulbos cardinales. Primitivas: `cuerpo()` (anillos horizontales: la cúpula, con la boca hundida),
 `barrido()` (bulbos con su tallo, tentáculos, cilios) y `suave()` (Catmull-Rom por los puntos de paso del
-tentáculo). **La roseta no es geometría**: se pinta por posición (ángulo y radio en planta) y sale en relieve.
+tentáculo). La roseta empezó pintada por posición (ángulo y radio en planta); desde la 2.ª pasada es geometría.
 
 Diales de forma: `CUPULA` / `CUPULA_LADOS`, `BULBO` (perfil distancia–radio) / `BULBO_LADOS` / `BULBOS`
 (ángulo y escala de cada uno) / `BULBO_Z`, `TENTACULO` (puntos de paso del primer cuadrante; los otros tres son
@@ -1751,7 +1751,18 @@ Calibración en el bestiario: con el resplandor del bulbo a (1, 0,33, 0) y las v
 bulbos salían **amarillos** en el juego; quedaron en (1, 0,20, 0) y (1, 0,38, 0,02), y el núcleo en
 (1, 0,03, 0). Las venas, a 0,020 y 0,030 de medio ancho, salían como manchas; quedaron en 0,011 y 0,016.
 
-Medido: 2 484 tris, caja 2,19 × 2,03 × 0,67, una pieza, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,015). **Sin alta en
+**2.ª pasada (misma tarde)**: la **roseta en volumen**. Cada pétalo es un cordón en gota (`barrido()` de 4
+lados) apoyado sobre la piel de la cúpula, cuya altura da `altura_cupula(radio)`. Diales: `ROSETA` (tiene que
+coincidir con `PETALOS`) / `ROSETA_RADIO` / `ROSETA_ANCHO` / `ROSETA_PANZA` / `ROSETA_GROSOR` / `ROSETA_SALE` /
+`ROSETA_PASOS` / `ROSETA_LADOS`. La franja que antes pintaba el nervio se queda debajo, casi negra
+(`NERVIO_SOMBRA`, `NERVIO_GROSOR` 0,034), como sombra de contacto. Y el **núcleo de los bulbos** pasa de una
+banda de ruido a una brasa redonda en la cara de arriba y de abajo: distancia a su centro a lo largo (`NUCLEO`,
+en `fv`) y hacia los costados (`NUCLEO_CARA`, en 1 − |nz|), con corazón claro (`NUCLEO_BLANCO`) y un cerco
+oscuro alrededor (`NUCLEO_HALO`) que es lo que lo marca. Recortado solo por `fv` y por |nz| salía un parche
+rectangular.
+
+Medido (2.ª versión): 3 484 tris, caja 2,19 × 2,03 × 0,69, una pieza, `validar-modelo.py` **APTO**. En el
+cliente: `assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,027). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
-8,2 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).
+12,4 % (tapas de las piezas enterradas y la mitad de cada cordón de la roseta, hundida en la cúpula); dentro
+del rango de triángulos (2 000–4 000), con poco margen.

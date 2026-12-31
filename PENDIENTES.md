@@ -85,15 +85,18 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Anémona-14
 
-- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
-- [ ] **La roseta es pintura, no relieve.** En el concepto los pétalos son nervios gruesos en volumen sobre la
-  membrana; aquí van pintados con relieve de normal map. Se leen, pero planos.
+- [ ] **Dictamen del parecido.** 2.ª versión (roseta en volumen, núcleo de los bulbos marcado), solo en el
+  bestiario. Falta que el usuario la vea.
+- [ ] **Los cordones de la roseta son angulosos.** Sección de 4 lados y 7 pasos por lado: de cerca se ven como
+  cintas con quiebros, no como los nervios redondos y fundidos del concepto. Queda poco margen de triángulos
+  (3 484 de 4 000). Diales: `ROSETA_LADOS`, `ROSETA_PASOS`.
 - [ ] **Los bulbos no se ven translúcidos.** En el concepto son gotas de cristal con el núcleo dentro; aquí son
-  opacos con el núcleo pintado, y el núcleo rojo casi no se distingue a 200 px.
+  opacos con el núcleo pintado encima.
 - [ ] **Los tentáculos de atrás tapan los bulbos diagonales** en el retrato del juego.
 - [ ] **Falda de abajo sin detalle.** El concepto tiene pliegues radiales en la vista inferior; aquí es crema liso.
 - [ ] **Sin animación.** Tentáculos y bulbos piden esqueleto; hoy solo respira la luz.
-- [ ] **Error de la norma low-poly.** 8,2 % de triángulos nunca visibles (tapas de piezas enterradas).
+- [ ] **Error de la norma low-poly.** 12,4 % de triángulos nunca visibles (tapas enterradas y la mitad de
+  cada cordón de la roseta, hundida en la cúpula).
 - [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
 
 ### Tábano-07

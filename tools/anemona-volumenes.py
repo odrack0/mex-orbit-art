@@ -47,7 +47,17 @@ TENTACULO_SUAVE = 2                 # puntos por tramo al suavizar la curva
 CILIOS = (3, 14)                    # entre que puntos de la curva suavizada lleva cilios (el gancho no)
 CILIO = (0.075, 0.014, 0.4)         # largo, grosor de la raiz, cuanto apunta hacia arriba
 
-M_DOMO, M_BULBO, M_TENTACULO = range(3)
+# la roseta en volumen: cada petalo es un cordon cerrado en gota, apoyado sobre la cupula
+ROSETA = 10                         # petalos (tiene que coincidir con PETALOS, el de la pintura)
+ROSETA_RADIO = (0.120, 0.500)       # de que radio a que radio va cada petalo (en planta)
+ROSETA_ANCHO = 0.40                 # medio ancho maximo, en fraccion de su sector
+ROSETA_PANZA = 1.4                  # > 1 lleva la panza hacia fuera
+ROSETA_GROSOR = 0.024               # radio del cordon
+ROSETA_SALE = 0.008                 # cuanto se levanta el eje del cordon sobre la piel de la cupula
+ROSETA_PASOS = (0.0, 0.12, 0.28, 0.48, 0.68, 0.86, 1.0)    # avances muestreados por cada lado de la gota
+ROSETA_LADOS = 4
+
+M_DOMO, M_BULBO, M_TENTACULO, M_NERVIO = range(4)
 
 
 # ----------------------------------------------------------------- primitivas
@@ -110,6 +120,15 @@ def suave(puntos, sub):
     return salida
 
 
+def altura_cupula(rho):
+    """Altura de la piel de la cupula (su mitad de arriba) a un radio dado."""
+    arriba = CUPULA[max(range(len(CUPULA)), key=lambda i: CUPULA[i][1]):]
+    for (z0, r0), (z1, r1) in zip(arriba, arriba[1:]):
+        if r1 <= rho <= r0:
+            return z0 + (z1 - z0) * (r0 - rho) / (r0 - r1)
+    return arriba[-1][0]
+
+
 def construir():
     bm = bmesh.new()
     # atributos para la pintura (se borran antes de exportar)
@@ -120,6 +139,16 @@ def construir():
         U = Vector((cos(a), sin(a), 0.0))
         barrido(bm, C, M_BULBO, [U * (d * escala) + Vector((0.0, 0.0, BULBO_Z)) for d, _ in BULBO],
                 [r * escala for _, r in BULBO], BULBO_LADOS)
+    sector = 2 * pi / ROSETA
+    lado = [(s_, ROSETA_ANCHO * sin(pi * s_ ** ROSETA_PANZA) ** 0.6 * sector) for s_ in ROSETA_PASOS]
+    gota = [(s_, w) for s_, w in lado] + [(s_, -w) for s_, w in lado[-2::-1]]
+    for k in range(ROSETA):
+        centro = sector * k
+        lazo = []
+        for s_, w in gota:
+            rho = ROSETA_RADIO[0] + (ROSETA_RADIO[1] - ROSETA_RADIO[0]) * s_
+            lazo.append((rho * cos(centro + w), rho * sin(centro + w), altura_cupula(rho) + ROSETA_SALE))
+        barrido(bm, C, M_NERVIO, lazo, [ROSETA_GROSOR] * len(lazo), ROSETA_LADOS)
     curva = suave(TENTACULO, TENTACULO_SUAVE)
     n = len(curva) - 1
     g0, g1 = TENTACULO_GROSOR
@@ -144,7 +173,8 @@ def construir():
     bm.free()
     for nombre, color, metal, rugoso in (("Domo", (0.10, 0.15, 0.22), 0.0, 0.25),
                                          ("Bulbo", (0.80, 0.40, 0.03), 0.0, 0.15),
-                                         ("Tentaculo", (0.55, 0.20, 0.08), 0.0, 0.35)):
+                                         ("Tentaculo", (0.55, 0.20, 0.08), 0.0, 0.35),
+                                         ("Nervio", (0.60, 0.32, 0.22), 0.0, 0.30)):
         m = bpy.data.materials.new(nombre)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
@@ -174,6 +204,7 @@ IRISADO = (0.150, 0.090, 0.300)             # manchas violeta del irisado
 IRISADO_UMBRAL = 0.62
 NERVIO = (0.450, 0.200, 0.120)              # los nervios de la roseta: melocoton
 NERVIO_CLARO = (0.620, 0.340, 0.220)
+NERVIO_SOMBRA = (0.020, 0.025, 0.045)       # la franja pintada bajo cada cordon de la roseta
 FALDA = (0.420, 0.300, 0.220)               # la falda de abajo: crema
 BOCA = (0.120, 0.010, 0.050)                # la boca: granate
 BOCA_BORDE = (0.400, 0.080, 0.150)
@@ -183,17 +214,20 @@ PETALOS = 10
 PETALO_RADIO = (0.120, 0.500)   # de que radio a que radio va cada petalo (en planta)
 PETALO_ANCHO = 0.40         # medio ancho maximo, en fraccion de su sector (0.5 = se toca con el vecino)
 PETALO_PANZA = 1.4          # > 1 lleva la panza del petalo hacia fuera (forma de gota)
-NERVIO_GROSOR = 0.022       # medio grosor del nervio, en unidades del modelo (menos de ~0.012 no llega al juego)
+NERVIO_GROSOR = 0.034       # medio grosor del nervio, en unidades del modelo (menos de ~0.012 no llega al juego)
 BOCA_RADIO = (0.085, 0.140) # radio del agujero y de su borde
 FALDA_Z = -0.030            # por debajo de esta altura es falda, sin roseta
 AMBAR_SOMBRA = (0.100, 0.035, 0.004)        # el bulbo (emite: el color base va oscuro)
 AMBAR = (0.220, 0.090, 0.010)
 BULBO_LUZ = (1.000, 0.200, 0.000)           # el resplandor ambar de todo el bulbo
-BULBO_LUZ_BASE = 0.30       # cuanto resplandece el bulbo fuera de venas y nucleo
+BULBO_LUZ_BASE = 0.26       # cuanto resplandece el bulbo fuera de venas y nucleo
 BULBO_VENA = (1.000, 0.380, 0.020)          # las venas amarillas
 BULBO_VENA_ANCHO = 0.016    # medio ancho de las venas del bulbo, en valor de ruido
 NUCLEO_LUZ = (1.000, 0.030, 0.000)          # el nucleo rojo
-NUCLEO = (0.50, 0.92)       # entre que avances del bulbo (fv) va el nucleo
+NUCLEO = (0.48, 0.90)       # entre que avances del bulbo (fv) va el nucleo
+NUCLEO_CARA = 0.50          # cuanto baja el nucleo por los costados del bulbo (en 1 - |nz|; mas = mas ancho)
+NUCLEO_BLANCO = (1.000, 0.300, 0.020)       # el corazon del nucleo, mas claro
+NUCLEO_HALO = 0.10          # cuanto resplandece el bulbo justo fuera del nucleo (el contraste que lo marca)
 TALLO = 0.30                # hasta que avance (fv) es tallo: color de nervio, sin luz
 PIEL = (0.420, 0.130, 0.050)                # tentaculos
 PIEL_CLARA = (0.600, 0.260, 0.120)
@@ -300,7 +334,7 @@ def _arbol(mat):
         membrana = mezcla(mate("GREATER_THAN", ruido(pos, 15.0, 3.0), IRISADO_UMBRAL), membrana, IRISADO)
         vena = y_(venas(9.0, VENA_ANCHO), arriba, no(nervio), no(boca))
         base = mezcla(arriba, FALDA, membrana)
-        base = mezcla(nervio, base, mezcla(mugre, NERVIO, NERVIO_CLARO))
+        base = mezcla(nervio, base, NERVIO_SOMBRA)     # bajo el cordon modelado: su sombra de contacto
         base = mezcla(borde, base, BOCA_BORDE)
         base = mezcla(boca, base, mezcla(rampa(rho, 0.02, BOCA_RADIO[0]), negro, BOCA))
         base = mezcla(vena, base, [c * 0.3 for c in VENA_LUZ])
@@ -310,14 +344,27 @@ def _arbol(mat):
     elif mat.name == "Bulbo":
         tallo = mate("LESS_THAN", v, TALLO)
         vena = y_(venas(11.0, BULBO_VENA_ANCHO), no(tallo))
-        nucleo = y_(rampa(v, NUCLEO[0], NUCLEO[0] + 0.12), no(rampa(v, NUCLEO[1] - 0.10, NUCLEO[1])),
-                    rampa(ruido(pos, 9.0, 3.0), 0.25, 0.55))
+        nxyz = N.new("ShaderNodeSeparateXYZ")
+        L.new(geo.outputs["Normal"], nxyz.inputs[0])
+        # mancha redonda: distancia al centro del nucleo, a lo largo (fv) y hacia los costados (la normal se tumba)
+        dl = mate("DIVIDE", mate("SUBTRACT", v, (NUCLEO[0] + NUCLEO[1]) / 2), (NUCLEO[1] - NUCLEO[0]) / 2)
+        dc = mate("DIVIDE", mate("SUBTRACT", 1.0, mate("ABSOLUTE", nxyz.outputs[2])), NUCLEO_CARA)
+        dist = mate("SQRT", mate("ADD", mate("MULTIPLY", dl, dl), mate("MULTIPLY", dc, dc)))
+        dist = mate("ADD", dist, mate("MULTIPLY", mate("SUBTRACT", ruido(pos, 9.0, 3.0), 0.5), 0.35))
+        nucleo = no(rampa(dist, 0.25, 1.0))
         base = mezcla(tallo, mezcla(mugre, AMBAR_SOMBRA, AMBAR), mezcla(mugre, NERVIO, NERVIO_CLARO))
-        luz = mezcla(nucleo, [c * BULBO_LUZ_BASE for c in BULBO_LUZ], NUCLEO_LUZ)
-        luz = mezcla(vena, luz, BULBO_VENA)
+        halo = y_(rampa(nucleo, 0.02, 0.30), no(rampa(nucleo, 0.30, 0.55)))
+        luz = mezcla(halo, [c * BULBO_LUZ_BASE for c in BULBO_LUZ], [c * NUCLEO_HALO for c in BULBO_LUZ])
+        luz = mezcla(y_(vena, no(rampa(nucleo, 0.2, 0.5))), luz, BULBO_VENA)
+        luz = mezcla(rampa(nucleo, 0.40, 0.60), luz, NUCLEO_LUZ)
+        luz = mezcla(rampa(nucleo, 0.85, 1.00), luz, NUCLEO_BLANCO)
         emite = mezcla(rampa(v, TALLO - 0.08, TALLO + 0.10), negro, luz)
         rug = 0.15
         altura = vena
+    elif mat.name == "Nervio":
+        base = mezcla(mugre, NERVIO, NERVIO_CLARO)
+        rug = 0.28
+        altura = mate("MULTIPLY", grano, 0.2)
     else:   # Tentaculo y cilios
         base = mezcla(mugre, PIEL, PIEL_CLARA)
         base = mezcla(rampa(v, 0.55, 1.0), base, PUNTA)
