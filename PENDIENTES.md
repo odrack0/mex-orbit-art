@@ -81,7 +81,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Sin animación.** Los tentáculos piden moverse; hoy solo late la luz.
 - [ ] **Sin marcadores de cañón.** Tiene seis cañones y los disparos no salen de ellos.
 - [ ] **Error de la norma low-poly.** 11,2 % de triángulos nunca visibles (tapas de piezas enterradas).
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.30.5`, 3 en el 1-1); falta confirmarlo en el juego.
 
 ### Tábano-07
 
@@ -90,8 +90,8 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza y Abisal son provisionales, puestos por
-  escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 s con el ION-1). Falta ajustarlos jugando.
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal y Tríada son provisionales,
+  puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 s con el ION-1). Falta ajustarlos jugando.
 - [ ] **Un Abisal mató a TestBot en el autotest.** La primera corrida tras el alta (30-dic) acabó en
   `AUTOTEST TIMEOUT en fase 2` con «Tu nave fue destruida por Abisal-12» en el chat; la repetición pasó con 0
   muertes. Causa sin confirmar: un Abisal pega 20 por segundo y tarda 60 s en caer, así que solo no mata una

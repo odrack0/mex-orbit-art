@@ -1716,6 +1716,6 @@ fuera y 1 dentro, y `borde` = 1). Los **tentáculos** pasan de 10 a 12, más gru
 arriba; con la onda a 0,50 y 9 tramos salían en zigzag; quedó en 0,32 y 10 tramos.
 
 Medido (2.ª versión): 3 002 tris, caja 1,81 × 1,61 × 0,77, una pieza, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/triada.glb` + `data/npcs/triada.json`, en el bestiario (MOVIMIENTO 0,021). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
+`assets/npcs/triada.glb` + `data/npcs/triada.json`, en el bestiario (MOVIMIENTO 0,021). En
+`npc_catalog` desde la migración `2026.12.30.5` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
 11,2 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).
