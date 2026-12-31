@@ -2021,3 +2021,9 @@ Pedida por el usuario. Lo que el primer párrafo de arriba dice del hangar pinta
 Medido: **2 504 tris**, caja 1,14 × 1,14 × 1,19, **APTO**, bestiario 26 retratos, MOVIMIENTO 0,036. Norma
 low-poly: **1 error**, triángulos nunca visibles **20,3 %** (sube desde 14,0 %: las caras del cubo que tapan
 las tiras y las paredes del hueco que la cámara no alcanza).
+
+### Alta del Monolito en dev (31-dic-2026)
+
+Migración `2026.12.31.5` de `mex-orbit-data-base`: 7000/3800 (90 s de TTK con el ION-1, el peldaño tras la
+Égida), velocidad 120, daño 32, no agresivo, **2** en el 1-1. Números **provisionales** por escalera.
+**Sin escolta**: las Égidas aparecen por su cuenta. Autotest completo OK (26 especies, 0 muertes).

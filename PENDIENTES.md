@@ -147,7 +147,8 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
   más largas. El relieve fino del blindaje sigue pintado (por tono de placa).
 - [ ] **Tamaño.** 230 px provisional: es grande en pantalla; falta decidirlo viéndolo junto a las Égidas.
 - [ ] **Malla enterrada.** 20,3 % de triángulos nunca visibles (norma: 5 %).
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verlo vivo en el 1-1.** Alta en dev hecha (migración `2026.12.31.5`, 2 en el mapa, sin escolta);
+  falta que el usuario lo vea moverse y pelear, y el tamaño junto a las Égidas.
 
 ### Tábano-07
 
@@ -156,8 +157,8 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal, Tríada, Anémona, Prisma, Geoda y Égida son
-  provisionales, puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75 / 80 / 85 s con el
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal, Tríada, Anémona, Prisma, Geoda, Égida y Monolito son
+  provisionales, puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75 / 80 / 85 / 90 s con el
   ION-1). Falta ajustarlos jugando.
 - [ ] **Un Abisal mató a TestBot en el autotest.** La primera corrida tras el alta (30-dic) acabó en
   `AUTOTEST TIMEOUT en fase 2` con «Tu nave fue destruida por Abisal-12» en el chat; la repetición pasó con 0
