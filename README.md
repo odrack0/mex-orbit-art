@@ -2245,3 +2245,13 @@ Medido: caja **0,960 × 1,232 × 0,273** (antes 0,876 × 1,232 × 0,253), 2 236 
 marcadores. Norma low-poly igual: 3 errores (16 degenerados, 8 no-manifold, 12,6 % nunca visibles).
 Autotest completo **OK** con la Fuego. `juego-antes-despues.png` compara la Fuego en el juego antes y
 después; las capturas de juego de base y polar con el cuerpo viejo se borraron y no se han repetido.
+
+### 5.ª pasada de la Manta (31-dic-2026): más ancha aún
+
+Pedida por el usuario tras ver la 4.ª. `CUERPO`: medio ancho máximo **0,330 → 0,400**, lomo 0,104 → 0,110.
+Con él: `ALA` y `GONDOLA_X` (0,430 → 0,500) más afuera, raíz de `BRAZO` en (0,185, 0,100), `VIDRIO`
+(0,180, 0,350, 0,143, 0,158), `FRANJA_CASCO`, `ROSA_CASCO` (0,225, 0,060, 0,080), `ROSA_BRAZO` recolocada
+sobre el brazo y `LLAMA_CASCO` a 7,5 lenguas por unidad. **Los valores de la 4.ª pasada quedan superados.**
+
+Medido: caja **1,100 × 1,233 × 0,273**, 2 236 tris, los tres **APTO**, cuatro marcadores. Autotest completo
+**OK** con la Fuego; `juego-antes-despues.png` compara 4.ª y 5.ª en el juego. Base y polar no se capturaron.
