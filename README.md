@@ -1666,6 +1666,6 @@ cabeza. Tras la 2.ª pasada asoman una franja de la cabeza y las antenas, nada m
 el bicho gira hacia la cámara; está comprobada en los renders de Blender, no en el juego.
 
 Medido (2.ª versión): 2 808 tris, caja 1,06 × 2,01 × 0,84, una pieza, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/abisal.glb` + `data/npcs/abisal.json`, en el bestiario (MOVIMIENTO 0,012). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+`assets/npcs/abisal.glb` + `data/npcs/abisal.json`, en el bestiario (MOVIMIENTO 0,012). En
+`npc_catalog` desde la migración `2026.12.30.4` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 9,7 % (tapas de las piezas enterradas unas en otras); dentro del rango de triángulos (2 000–4 000).

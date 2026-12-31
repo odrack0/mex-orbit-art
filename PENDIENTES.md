@@ -65,7 +65,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
   2 808 triángulos contra 2 000–4 000.
 - [ ] **Sin animación.** Las garras y el cuello piden moverse; hoy solo late la luz.
 - [ ] **Error de la norma low-poly.** 9,7 % de triángulos nunca visibles (tapas de piezas enterradas).
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.30.4`, 3 en el 1-1); falta confirmarlo en el juego.
 
 ### Tábano-07
 
@@ -74,8 +74,13 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión y Tenaza son provisionales, puestos por escalera
-  de tiempo en matarlos (35 / 40 / 45 / 50 / 55 s con el ION-1). Falta ajustarlos jugando.
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza y Abisal son provisionales, puestos por
+  escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 s con el ION-1). Falta ajustarlos jugando.
+- [ ] **Un Abisal mató a TestBot en el autotest.** La primera corrida tras el alta (30-dic) acabó en
+  `AUTOTEST TIMEOUT en fase 2` con «Tu nave fue destruida por Abisal-12» en el chat; la repetición pasó con 0
+  muertes. Causa sin confirmar: un Abisal pega 20 por segundo y tarda 60 s en caer, así que solo no mata una
+  nave de 5 000; o TestBot arrastraba daño de corridas anteriores, o le pegaba más de un bicho. Importa
+  porque el autotest caza la presa más cercana y cada especie más dura lo acerca al límite de 190 s.
 - [ ] **`dev-run.ps1` se cuelga cuando tiene que arrancar el game server.** El server hereda la salida del
   script y la orden que lo lanzó no vuelve nunca, aunque el autotest termine bien. Pasa con tubería y con
   redirección a archivo. Vive en `mex-orbit-client/tools/dev-run.ps1`.
