@@ -32,14 +32,14 @@ SIN_TEXTURA = os.environ.get("SIN_TEXTURA") == "1"
 SEMILLA = 16
 # la cascara por fuera, de abajo a la boca, y la cavidad, de la boca al fondo: (z, radio). Comparten el borde.
 CASCARA = [(-0.520, 0.060), (-0.460, 0.280), (-0.320, 0.460), (-0.140, 0.550), (0.020, 0.540), (0.100, 0.450)]
-CAVIDAD = [(0.100, 0.450), (0.050, 0.390), (-0.090, 0.350), (-0.240, 0.250), (-0.320, 0.080)]
+CAVIDAD = [(0.100, 0.450), (0.040, 0.400), (-0.120, 0.380), (-0.300, 0.300), (-0.420, 0.140)]
 LADOS = 12
 CASCARA_RUIDO = 0.07                # cuanto baila el radio de cada esquina de la cascara (roca irregular)
 NUCLEO_POS = (0.0, 0.0, -0.100)
-NUCLEO_RADIO = 0.085
+NUCLEO_RADIO = 0.100
 NUCLEO_LADOS = 8
-DIENTES = 18                        # cristales pequenos de la pared de la cavidad
-DIENTE = (0.320, -0.130, 0.110, 0.170, 0.036)   # radio y altura de donde nacen, largo minimo y maximo, ancho
+DIENTES = 22                        # cristales pequenos de la pared de la cavidad
+DIENTE = (0.340, -0.150, 0.140, 0.230, 0.048)   # radio y altura de donde nacen, largo minimo y maximo, ancho
 DIENTE_SUBE = 0.55                  # cuanto apuntan hacia arriba (0 = al eje)
 # las agujas principales: (acimut, largo desde el eje, ancho)
 PRINCIPALES = ((90.0, 1.000, 0.150), (270.0, 1.000, 0.150), (0.0, 0.920, 0.120), (180.0, 0.920, 0.120),
@@ -59,12 +59,16 @@ RAIZ = 0.55
 PLACAS = 5
 PLACA = (10.0, 95.0, 0.520, 0.210, 0.110, 0.190)     # acimut de la primera, cuanto gira, radio al nacer y al acabar, altura al nacer y al acabar
 PLACA_ANCHO = (0.105, 0.080)        # medio ancho de las pares y de las impares
-PLACA_GRUESO = 0.065
+PLACA_GRUESO = 0.100
 PLACA_TRAMOS = 8
 TROZO = (46.0, 38.0, 0.590, 0.470, 0.050, 0.100)
 TROZO_ANCHO = 0.065
 TROZO_TRAMOS = 4
-PLACA_DIENTE = 0.22                 # cuanto baila el ancho de la hoja de un tramo a otro (borde mellado)
+PLACA_DIENTE = 0.26                 # cuanto bailan el ancho y el grueso de la hoja de un tramo a otro (roca rota)
+PLACA_CRESTA = 0.35                 # cuanto se va la cresta de la hoja hacia un lado u otro (en fraccion del medio ancho)
+ASTILLAS = (2, 0)                   # astillas por placa y por trozo
+ASTILLA = (0.090, 0.160, 0.034)     # largo minimo y maximo, ancho
+ASTILLA_RUMBO = (0.70, 0.55, 0.35)  # hacia donde salen: cuanto hacia fuera, cuanto a lo largo de la hoja, cuanto arriba
 
 M_ROCA, M_CRISTAL, M_CAVIDAD, M_NUCLEO = range(4)
 
@@ -106,7 +110,7 @@ def cuerpo(bm, C, mat, perfil, lados, az=None, ruido=0.0, centro=(0.0, 0.0, 0.0)
     loft(bm, C, mat, anillos, **tapas)
 
 
-def cristal(bm, C, mat, origen, direccion, largo, ancho, lados, hombro, plano, giro, tono, bisel=False):
+def cristal(bm, C, mat, origen, direccion, largo, ancho, lados, hombro, plano, giro, tono, bisel=False, borde=0.0):
     """Aguja facetada, sin tapa en la base. fv = avance (0 base, 1 punta)."""
     D = Vector(direccion).normalized()
     N = Matrix.Rotation(giro, 3, D) @ D.orthogonal().normalized()
@@ -118,12 +122,13 @@ def cristal(bm, C, mat, origen, direccion, largo, ancho, lados, hombro, plano, g
     tramos.append((1.0, 0.03))
     anillos = [[(O + D * (largo * t) + (N * cos(2 * pi * i / lados) + B * sin(2 * pi * i / lados) * plano) * (ancho * k),
                  i / lados, t) for i in range(lados)] for t, k in tramos]
-    loft(bm, C, mat, anillos, tono=tono, tapa_base=False)
+    loft(bm, C, mat, anillos, tono=tono, borde=borde, tapa_base=False)
 
 
-def placa(bm, C, mat, az, acimut, gira, r0, r1, z0, z1, ancho, grueso, tramos):
+def placa(bm, C, mat, az, acimut, gira, r0, r1, z0, z1, ancho, grueso, tramos, astillas=0):
     """Hoja de roca en espiral: nace en (acimut, r0, z0) y acaba en punta, `gira` grados mas alla, en (r1, z1).
-    Seccion en rombo, mas ancha que gruesa; el ancho baila de un tramo a otro (borde mellado)."""
+    Seccion en rombo, mas ancha que gruesa; ancho, grueso y cresta bailan de un tramo a otro (roca rota).
+    Del canto de fuera le salen `astillas` esquirlas de roca."""
     pts = []
     for j in range(tramos + 1):
         t = j / tramos
@@ -131,18 +136,26 @@ def placa(bm, C, mat, az, acimut, gira, r0, r1, z0, z1, ancho, grueso, tramos):
         r = r0 + (r1 - r0) * t
         pts.append(Vector((r * cos(a), r * sin(a), z0 + (z1 - z0) * t)))
     arriba = Vector((0.0, 0.0, 1.0))
-    anillos = []
+    anillos, cantos = [], []
     for j, p in enumerate(pts):
         t = j / tramos
         T = (pts[min(j + 1, tramos)] - pts[max(j - 1, 0)]).normalized()
         lado = T.cross(arriba).normalized()
         w = max(ancho * sin(pi * (0.08 + 0.92 * t) ** 0.75) ** 0.7, 0.006) * (1.0 + az.uniform(-PLACA_DIENTE, PLACA_DIENTE))
-        g = max(grueso * sin(pi * (0.10 + 0.90 * t) ** 0.75) ** 0.5, 0.005)
+        g = max(grueso * sin(pi * (0.10 + 0.90 * t) ** 0.75) ** 0.5, 0.005) * (1.0 + az.uniform(-PLACA_DIENTE, PLACA_DIENTE))
         if j == tramos:
             w, g = 0.006, 0.005
-        anillos.append([(p + lado * w, 0.0, t), (p + arriba * g, 0.25, t), (p - lado * w, 0.5, t),
+        cresta = lado * (w * az.uniform(-PLACA_CRESTA, PLACA_CRESTA))
+        anillos.append([(p + lado * w, 0.0, t), (p + arriba * g + cresta, 0.25, t), (p - lado * w, 0.5, t),
                         (p - arriba * g * 0.6, 0.75, t)])
+        fuera = lado if (p + lado).xy.length > (p - lado).xy.length else -lado
+        cantos.append((p + fuera * w * 0.7, fuera, T))
     loft(bm, C, mat, anillos, borde=1.0)
+    for k in range(astillas):
+        j = min(tramos - 1, max(1, round(tramos * (0.2 + 0.6 * (k + az.uniform(0.0, 0.8)) / astillas))))
+        nace, fuera, T = cantos[j]
+        cristal(bm, C, mat, nace, fuera * ASTILLA_RUMBO[0] + T * ASTILLA_RUMBO[1] * az.choice((-1, 1)) + arriba * ASTILLA_RUMBO[2],
+                az.uniform(ASTILLA[0], ASTILLA[1]), ASTILLA[2], 3, 0.35, 0.8, az.uniform(0.0, pi), 0.0, borde=1.0)
 
 
 def orientar_cerradas(bm):
@@ -206,9 +219,9 @@ def construir():
     paso = 360.0 / PLACAS
     for k in range(PLACAS):
         placa(bm, C, M_ROCA, az, PLACA[0] + paso * k, PLACA[1], PLACA[2], PLACA[3], PLACA[4], PLACA[5],
-              PLACA_ANCHO[k % 2], PLACA_GRUESO, PLACA_TRAMOS)
+              PLACA_ANCHO[k % 2], PLACA_GRUESO, PLACA_TRAMOS, ASTILLAS[0])
         placa(bm, C, M_ROCA, az, TROZO[0] + paso * k, TROZO[1], TROZO[2], TROZO[3], TROZO[4], TROZO[5],
-              TROZO_ANCHO, PLACA_GRUESO * 0.8, TROZO_TRAMOS)
+              TROZO_ANCHO, PLACA_GRUESO * 0.8, TROZO_TRAMOS, ASTILLAS[1])
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     orientar_cerradas(bm)
@@ -266,9 +279,11 @@ CRISTAL_RUGOSO = 0.14
 CAVIDAD_HONDO = (0.004, 0.012, 0.150)
 CAVIDAD_COLOR = (0.015, 0.070, 0.600)
 CAVIDAD_LUZ = (0.020, 0.100, 1.000)     # lo que emite la cavidad entera
-CAVIDAD_LUZ_FUERZA = 0.45
+CAVIDAD_LUZ_FUERZA = 0.28
 CAVIDAD_CERCA = (0.250, 0.550, 1.000)   # lo que emite junto al nucleo
-CAVIDAD_ALCANCE = (0.090, 0.300)    # de que distancia a que distancia del nucleo se apaga ese resplandor
+CAVIDAD_ALCANCE = (0.090, 0.260)    # de que distancia a que distancia del nucleo se apaga ese resplandor
+DIENTE_COLOR = (0.150, 0.400, 1.000)        # los cristales de la pared: mas claros que la pared, para que se lean
+DIENTE_LUZ = (0.080, 0.300, 1.000)
 NUCLEO_LUZ = (0.700, 0.850, 1.000)
 
 
@@ -369,6 +384,9 @@ def _arbol(mat):
         luz = mezcla(faceta, [c * CAVIDAD_LUZ_FUERZA * 0.4 for c in CAVIDAD_LUZ], [c * CAVIDAD_LUZ_FUERZA for c in CAVIDAD_LUZ])
         emite = mezcla(cerca, luz, CAVIDAD_CERCA)
         base = mezcla(cerca, base, CAVIDAD_HONDO)
+        diente = mate("MULTIPLY", mate("GREATER_THAN", atributo("tono"), 0.5), rampa(v, 0.15, 0.6))   # los dientes llevan tono = 1
+        base = mezcla(diente, base, DIENTE_COLOR)
+        emite = mezcla(diente, emite, DIENTE_LUZ)
         metal, rug = 0.20, 0.18
         altura = mate("MULTIPLY", fisura, 0.5)
     else:   # Nucleo

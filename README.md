@@ -1867,7 +1867,24 @@ píxeles anaranjados y apagados (medido sobre el recorte del retrato). No es un 
 (`orientar_cerradas` no dio la vuelta a ninguna pieza y la textura no tiene un solo píxel con más rojo que
 verde). Vale para cualquier albedo claro y neutro.
 
-Medido: 2 378 tris, caja 1,84 × 2,00 × 0,84, una malla, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/geoda.glb` + `data/npcs/geoda.json`, en el bestiario (MOVIMIENTO 0,035). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
-**25,4 %** (la mitad de abajo de la cáscara, las agujas que apuntan abajo y las bases bajo las placas).
+**2.ª pasada (31-dic-2026): placas rotas y cavidad honda.**
+
+- **Placas.** `PLACA_GRUESO` 0,065 → 0,100; el grueso baila ahora igual que el ancho (`PLACA_DIENTE` 0,26) y
+  la cresta de la hoja se va a un lado u otro en cada tramo (`PLACA_CRESTA` 0,35, fracción del medio ancho):
+  dejan de ser medias lunas limpias. Del canto de fuera salen **astillas** de roca: `ASTILLAS` (por placa,
+  por trozo) = (2, 0), `ASTILLA` (largo mínimo y máximo, ancho), `ASTILLA_RUMBO` (cuánto hacia fuera, a lo
+  largo de la hoja y arriba). Con 3 por placa, 1 por trozo, `PLACA_CRESTA` 0,55 y `PLACA_DIENTE` 0,34 el
+  remolino se deshacía en el juego: a 200 px tanta esquirla se lee como ruido.
+- **Cavidad.** Perfil `CAVIDAD` más hondo (fondo de −0,32 a −0,42) y más ancho abajo. Los cristales de la
+  pared (`DIENTES` 18 → 22, `DIENTE` más largos y anchos) llevan su color: `DIENTE_COLOR` / `DIENTE_LUZ`, más
+  claros que la pared; van marcados con `tono` = 1. La pared emite menos (`CAVIDAD_LUZ_FUERZA` 0,45 → 0,28,
+  alcance 0,30 → 0,26) para que el hueco se lea oscuro.
+- **El núcleo no puede ir en el fondo.** Con el núcleo a z −0,21 no se veía en el juego: la cámara mira
+  inclinada y el borde de la boca lo tapa. Quedó flotando a −0,10 (`NUCLEO_POS`), con `NUCLEO_RADIO` 0,100.
+  En los renders cenitales de Blender sí se veía; lo delató el retrato del bestiario.
+
+Medido: 2 560 tris, caja 1,84 × 2,00 × 0,83, una malla, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/geoda.glb` + `data/npcs/geoda.json`, en el bestiario (MOVIMIENTO 0,022; naranja 2,5 % del
+recorte). **Sin alta en `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**,
+triángulos nunca visibles **25,4 %** (la mitad de abajo de la cáscara, las agujas que apuntan abajo y las
+bases bajo las placas).
