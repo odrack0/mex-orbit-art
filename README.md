@@ -1996,3 +1996,28 @@ piezas pegadas).
 **El bestiario se quedó sin tiempo.** Con 26 especies el tope total de 60 s del modo bestiario
 (`timeouts.bestiary_sec` en `data/config/autotest.json` del cliente) saltó justo en el Monolito, el último:
 no era el modelo. Subido a 90 s.
+
+### 2.ª pasada del Monolito (31-dic-2026): tiras continuas, antenas y hangar con hueco
+
+Pedida por el usuario. Lo que el primer párrafo de arriba dice del hangar pintado y de `BOCA` ya no vale.
+
+- **Tiras de luz continuas.** Antes eran pintura en el chaflán del cubo y las franjas hundidas las cortaban a
+  trazos. Ahora son **piezas**: dos por arista, de arriba abajo, con material propio (`Luz`). Diales `TIRA`
+  (sección y alto) y `TIRA_APARTA` (cuánto se apartan de la columna). El chaflán queda oscuro y el dial
+  `ARISTA_LUZ` desaparece.
+- **Antenas.** Dos grupos de tres a popa del techo. Diales `ANTENA_GRUPOS`, `ANTENAS` (dx, dy, alto de cada
+  una) y `ANTENA_GRUESO` (base y punta). El alto tiene techo: con 0,23 la caja medía 1,275 de alto y
+  `validar-modelo.py` **rechazaba** («el alto no es la dimensión menor»); con 0,138 no pasan de la cúpula.
+- **Hangar con hueco.** `cubo_con_hangar()` resta una caja (`HUECO`: medio ancho, medio alto y hasta qué y
+  llega el fondo) al cubo y al marco de proa con un booleano EXACT. Las paredes del hueco salen con el
+  material `Hangar`: oscuras, con resplandor que crece hacia el fondo (`HANGAR_FONDO`, boca y fondo) y pistas
+  de luz en el suelo (`PISTAS` ahora por unidad de ancho, `PISTA_ANCHO`, `HANGAR_LUZ`).
+- **El booleano, una pieza por vez.** Con el cubo y el marco en la misma malla (dos cáscaras solapadas) el
+  booleano devolvía el cortador y se comía el cubo: quedaban las piezas sueltas en el aire y la caja crecía.
+  `_vaciada()` vacía cada pieza por separado y `cubo_con_hangar()` **falla** si el resultado no tiene casco,
+  hueco, el alto del cubo o se sale por proa.
+- Los materiales se crean una sola vez (`materiales()`): el cubo y el cortador necesitan las mismas ranuras.
+
+Medido: **2 504 tris**, caja 1,14 × 1,14 × 1,19, **APTO**, bestiario 26 retratos, MOVIMIENTO 0,036. Norma
+low-poly: **1 error**, triángulos nunca visibles **20,3 %** (sube desde 14,0 %: las caras del cubo que tapan
+las tiras y las paredes del hueco que la cámara no alcanza).

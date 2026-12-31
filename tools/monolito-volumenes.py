@@ -1,6 +1,6 @@
 """Monolito-18: NPC mecanico, un CUBO de blindaje oscuro en franjas (esquineras de marfil con doble raya
 roja, tiras de luz ambar en las cuatro aristas verticales, reactor de cupula ambar arriba con cuatro vigas
-en aspa, y una compuerta por cara: la de proa abierta, el hangar), construido por codigo.
+en aspa, y una compuerta por cara: la de proa abierta, el hangar, con su hueco), construido por codigo.
 
 Uso:
     blender --background --factory-startup --python tools/monolito-volumenes.py -- <carpeta de salida>
@@ -32,7 +32,13 @@ FRANJAS = 15                        # franjas horizontales de blindaje (impar: e
 ALTO = (-0.500, 0.500)
 ARISTA = 0.070                      # chaflan de las cuatro aristas verticales: ahi va la luz
 # placa: niveles (medio ancho, medio largo, chaflan, altura sobre su base)
-COLUMNA = [(0.030, 0.030, 0.012, -0.440), (0.030, 0.030, 0.012, 0.440)]    # la columna que parte en dos cada tira de luz
+COLUMNA = [(0.030, 0.030, 0.012, -0.440), (0.030, 0.030, 0.012, 0.440)]    # la columna de cada arista, entre sus dos tiras
+TIRA = [(0.011, 0.017, 0.003, -0.455), (0.011, 0.017, 0.003, 0.455)]        # cada tira de luz: una pieza de arriba abajo
+TIRA_APARTA = 0.036                 # cuanto se aparta cada tira del centro de la arista
+# las antenas del techo: dos grupos a popa; cada antena (dx, dy, alto) respecto al centro de su grupo
+ANTENA_GRUPOS = ((0.300, -0.365), (-0.300, -0.365))
+ANTENAS = ((-0.032, 0.000, 0.100), (0.000, 0.022, 0.138), (0.032, -0.004, 0.085))
+ANTENA_GRUESO = (0.011, 0.004)      # medio grueso en la base y en la punta (menos de ~0.012 no llega al juego)
 ESQUINERA = [(0.115, 0.090, 0.038, 0.385), (0.115, 0.090, 0.038, 0.518), (0.088, 0.064, 0.030, 0.545)]
 ESQUINERA_POS = 0.452               # x e y de su centro (las ocho: cuatro arriba y, en espejo, cuatro abajo)
 VIGA = [(0.046, 0.165, 0.014, 0.495), (0.046, 0.165, 0.014, 0.548)]         # las cuatro del aspa del techo
@@ -49,11 +55,11 @@ REACTOR_LADOS = 28
 COMPUERTA_Z = -0.050                # altura de su centro
 MARCO = [(0.300, 0.118, 0.055, 0.440), (0.300, 0.118, 0.055, 0.500), (0.282, 0.100, 0.047, 0.506)]
 HOJA = [(0.243, 0.068, 0.034, 0.440), (0.243, 0.068, 0.034, 0.518)]         # la hoja cerrada, de marfil
-BOCA = [(0.243, 0.068, 0.034, 0.440), (0.243, 0.068, 0.034, 0.509)]         # el hangar abierto: va pintado
+HUECO = (0.236, 0.062, 0.190)       # el hangar: medio ancho, medio alto y hasta que y llega el fondo (se vacia con un booleano)
 DINTEL = [(0.205, 0.017, 0.006, 0.440), (0.205, 0.017, 0.006, 0.524)]       # la hoja recogida, sobre la boca
 DINTEL_SUBE = 0.092
 
-M_CASCO, M_MARFIL, M_ROJO, M_METAL, M_REACTOR, M_HANGAR = range(6)
+M_CASCO, M_MARFIL, M_ROJO, M_METAL, M_REACTOR, M_HANGAR, M_LUZ = range(7)
 LISO, ESQUINA, ASPA, PUERTA = 0.0, 1.0, 2.0, 3.0    # atributo "borde" = clase de pieza de marfil (para la pintura)
 
 
@@ -118,57 +124,133 @@ def en_cara(k, sube=0.0):
     return M
 
 
-def construir():
+_mats = []
+
+
+def materiales():
+    """Los materiales se crean UNA vez: el booleano del hangar necesita las mismas ranuras en el cubo y en
+    el cortador para que cada cara conserve su indice."""
+    if not _mats:
+        for nombre, color, metal, rugoso in (("Casco", (0.035, 0.040, 0.055), 0.3, 0.60),
+                                             ("Marfil", (0.62, 0.60, 0.52), 0.0, 0.65),
+                                             ("Rojo", (0.55, 0.03, 0.02), 0.0, 0.60),
+                                             ("Metal", (0.16, 0.16, 0.17), 0.6, 0.45),
+                                             ("Reactor", (1.00, 0.50, 0.02), 0.0, 0.30),
+                                             ("Hangar", (0.30, 0.12, 0.01), 0.0, 0.40),
+                                             ("Luz", (1.00, 0.50, 0.02), 0.0, 0.30)):
+            m = bpy.data.materials.new(nombre)
+            m.use_nodes = True
+            b = m.node_tree.nodes["Principled BSDF"]
+            b.inputs["Base Color"].default_value = (*color, 1.0)
+            b.inputs["Metallic"].default_value = metal
+            b.inputs["Roughness"].default_value = rugoso
+            _mats.append(m)
+    return _mats
+
+
+def _vaciada(armar):
+    """Arma UNA pieza cerrada (armar(bm, C)), le resta el hueco del hangar con un booleano y devuelve la
+    malla. Una pieza por llamada: con el cubo y el marco solapados en la misma malla el booleano devolvia
+    el cortador entero y se comia el cubo."""
     bm = bmesh.new()
-    # atributos para la pintura (se borran antes de exportar). fu, fv = posicion dentro de cada pieza;
-    # "borde" = clase de pieza de marfil; "tono" = 1 en la cara de fuera de cada placa.
     C = {n: bm.verts.layers.float.new(n) for n in ("fu", "fv", "borde", "tono")}
-    # el cubo: una sola piel en escalera, franjas que salen y franjas hundidas
+    armar(bm, C)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new("pieza")
+    bm.to_mesh(me)
+    bm.free()
+    corte = bmesh.new()
+    for n in ("fu", "fv", "borde", "tono"):
+        corte.verts.layers.float.new(n)
+    bmesh.ops.create_cube(corte, size=1.0)
+    a, b, fondo = HUECO
+    for vt in corte.verts:
+        vt.co = Vector((vt.co.x * 2 * a, fondo + (vt.co.y + 0.5) * (0.70 - fondo), COMPUERTA_Z + vt.co.z * 2 * b))
+    for f in corte.faces:
+        f.material_index = M_HANGAR
+    bmesh.ops.recalc_face_normals(corte, faces=corte.faces[:])
+    me_corte = bpy.data.meshes.new("corte")
+    corte.to_mesh(me_corte)
+    corte.free()
+    col = bpy.context.scene.collection
+    obs = []
+    for malla in (me, me_corte):
+        for m in materiales():
+            malla.materials.append(m)
+        ob = bpy.data.objects.new(malla.name, malla)
+        col.objects.link(ob)
+        obs.append(ob)
+    mod = obs[0].modifiers.new("hangar", "BOOLEAN")
+    mod.operation, mod.object, mod.solver = "DIFFERENCE", obs[1], "EXACT"
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    vaciado = bpy.data.meshes.new_from_object(obs[0].evaluated_get(dg))
+    for ob in obs:
+        bpy.data.objects.remove(ob)
+    return vaciado
+
+
+def cubo_con_hangar():
+    """El cubo (una sola piel en escalera) y el marco de la compuerta de proa, vaciados: el hueco del
+    hangar atraviesa el marco y entra en el cubo. Las paredes del hueco salen con el material Hangar (son
+    las caras del cortador). Devuelve el bmesh para seguir anadiendo piezas."""
     niveles, paso = [], (ALTO[1] - ALTO[0]) / FRANJAS
     for k in range(FRANJAS):
         m = MEDIO - (HUNDE if k % 2 else 0.0)
         niveles += [(m, m, ARISTA, ALTO[0] + paso * k), (m, m, ARISTA, ALTO[0] + paso * (k + 1))]
-    placa(bm, C, M_CASCO, Matrix.Identity(4), niveles)
+    bm = bmesh.new()
+    bm.from_mesh(_vaciada(lambda b, C: placa(b, C, M_CASCO, Matrix.Identity(4), niveles)))
+    bm.from_mesh(_vaciada(lambda b, C: placa(b, C, M_ROJO, en_cara(0), MARCO)))
+    cuenta = [sum(1 for f in bm.faces if f.material_index == k) for k in (M_CASCO, M_ROJO, M_HANGAR)]
+    alto = max(v.co.z for v in bm.verts) - min(v.co.z for v in bm.verts)
+    largo = max(v.co.y for v in bm.verts)
+    print("hangar: caras de casco, marco y hueco", cuenta, "alto", round(alto, 3), "y max", round(largo, 3))
+    if cuenta[0] < 100 or cuenta[2] < 4 or alto < 0.99 or largo > 0.52:
+        raise RuntimeError("el booleano del hangar ha salido mal: %s" % cuenta)
+    C = {n: bm.verts.layers.float.get(n) or bm.verts.layers.float.new(n) for n in ("fu", "fv", "borde", "tono")}
+    return bm, C
+
+
+def construir():
+    # atributos para la pintura (se borran antes de exportar). fu, fv = posicion dentro de cada pieza;
+    # "borde" = clase de pieza de marfil; "tono" = 1 en la cara de fuera de cada placa.
+    bm, C = cubo_con_hangar()
     centro = MEDIO - ARISTA / 2
     for k in range(4):
         g = 45.0 + 90.0 * k
         sx, sy = -sin(radians(g)), cos(radians(g))          # hacia donde mira el +Y local de la pieza
         ex, ey = (1 if sx > 0 else -1), (1 if sy > 0 else -1)
         placa(bm, C, M_METAL, en_techo(ex * centro, ey * centro, g), COLUMNA)
+        for t in (-1, 1):       # las dos tiras de luz, a los lados de la columna (el x local de la pieza)
+            placa(bm, C, M_LUZ, en_techo(ex * centro + t * TIRA_APARTA * cos(radians(g)),
+                                         ey * centro + t * TIRA_APARTA * sin(radians(g)), g), TIRA)
         for espejo in (False, True):
             placa(bm, C, M_MARFIL, en_techo(ex * ESQUINERA_POS, ey * ESQUINERA_POS, g, espejo), ESQUINERA, ESQUINA)
         placa(bm, C, M_MARFIL, en_techo(sx * VIGA_RADIO, sy * VIGA_RADIO, g), VIGA, ASPA)
         placa(bm, C, M_CASCO, en_techo(-sin(radians(90.0 * k)) * PANEL_RADIO, cos(radians(90.0 * k)) * PANEL_RADIO, 90.0 * k), PANEL)
         # las compuertas: la de proa (k = 0) abierta
-        placa(bm, C, M_ROJO, en_cara(k), MARCO)
-        if k == 0:
-            placa(bm, C, M_HANGAR, en_cara(k), BOCA)
+        if k == 0:              # su marco ya va en el cubo, vaciado
             placa(bm, C, M_MARFIL, en_cara(k, DINTEL_SUBE), DINTEL, LISO)
         else:
+            placa(bm, C, M_ROJO, en_cara(k), MARCO)
             placa(bm, C, M_MARFIL, en_cara(k), HOJA, PUERTA)
     # el reactor del techo
     torno(bm, C, M_METAL, BASE, REACTOR_LADOS)
     torno(bm, C, M_REACTOR, [(CUPULA_RADIO * cos(f), CUPULA_Z + CUPULA_RADIO * CUPULA_ALTO * sin(f))
                              for f in (radians(88.0) * k / CUPULA_ANILLOS for k in range(CUPULA_ANILLOS + 1))],
           REACTOR_LADOS)
+    for gx, gy in ANTENA_GRUPOS:
+        for dx, dy, alto in ANTENAS:
+            placa(bm, C, M_METAL, en_techo(gx + dx, gy + dy, 0.0),
+                  [(ANTENA_GRUESO[0], ANTENA_GRUESO[0], ANTENA_GRUESO[0] * 0.4, ALTO[1] - 0.005),
+                   (ANTENA_GRUESO[1], ANTENA_GRUESO[1], ANTENA_GRUESO[1] * 0.4, ALTO[1] + alto)])
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
     me = bpy.data.meshes.new("Monolito")
     bm.to_mesh(me)
     bm.free()
-    for nombre, color, metal, rugoso in (("Casco", (0.035, 0.040, 0.055), 0.3, 0.60),
-                                         ("Marfil", (0.62, 0.60, 0.52), 0.0, 0.65),
-                                         ("Rojo", (0.55, 0.03, 0.02), 0.0, 0.60),
-                                         ("Metal", (0.16, 0.16, 0.17), 0.6, 0.45),
-                                         ("Reactor", (1.00, 0.50, 0.02), 0.0, 0.30),
-                                         ("Hangar", (0.80, 0.40, 0.02), 0.0, 0.40)):
-        m = bpy.data.materials.new(nombre)
-        m.use_nodes = True
-        b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = (*color, 1.0)
-        b.inputs["Metallic"].default_value = metal
-        b.inputs["Roughness"].default_value = rugoso
+    for m in materiales():
         me.materials.append(m)
     for p in me.polygons:
         p.use_smooth = True
@@ -194,7 +276,6 @@ VENTANAS = (11.0, 11.0, 38.0)           # escala de la rejilla de ventanas
 VENTANA_CUANTAS = 0.84                  # umbral: mas alto = menos ventanas encendidas
 VENTANA_TAMANO = 0.30                   # medio tamano de la ventana dentro de su celda
 VENTANA_LUZ = 0.9
-ARISTA_LUZ = 1.0                        # las tiras de las aristas verticales
 MARFIL_SOMBRA = (0.230, 0.290, 0.300)
 MARFIL = (0.460, 0.540, 0.530)
 ROJO_SOMBRA = (0.250, 0.008, 0.006)
@@ -212,9 +293,9 @@ JUNTA_TONO = 0.22
 CELDAS = 30.0                           # la malla de celdas de la cupula
 CELDA_LINEA = 0.06
 CUPULA_LUZ = (0.70, 1.00)
-PISTAS = 4.0                            # las pistas de luz del suelo del hangar
+PISTAS = 12.0                           # pistas de luz del suelo del hangar, por unidad a lo ancho
 PISTA_ANCHO = (0.36, 0.64)
-HANGAR_FONDO = 0.22                     # cuanto emite el hueco entre pistas
+HANGAR_FONDO = (0.10, 0.55)             # cuanto emiten las paredes del hueco: en la boca y en el fondo
 HANGAR_LUZ = 1.0
 
 
@@ -326,9 +407,9 @@ def _arbol(mat):
         arista = y_(pared, mate("GREATER_THAN", anx, 0.3), mate("GREATER_THAN", any_, 0.3))
         azar, lejos = celdas(pos, VENTANAS)
         ventana = y_(pared, no(arista), mate("GREATER_THAN", azar, VENTANA_CUANTAS), mate("LESS_THAN", lejos, VENTANA_TAMANO))
-        luz = mate("MAXIMUM", mate("MULTIPLY", arista, ARISTA_LUZ), mate("MULTIPLY", ventana, VENTANA_LUZ))
-        base = mezcla(mate("MAXIMUM", arista, ventana), base, (0.050, 0.014, 0.000))    # donde emite, el color base va apagado
-        emite = mezcla(luz, negro, AMBAR)
+        base = mezcla(arista, base, CASCO_SOMBRA)           # el fondo de la arista, oscuro: la luz son las tiras
+        base = mezcla(ventana, base, (0.050, 0.014, 0.000))  # donde emite, el color base va apagado
+        emite = mezcla(mate("MULTIPLY", ventana, VENTANA_LUZ), negro, AMBAR)
         metal = 0.3
         altura = mate("SUBTRACT", mate("ADD", mate("MULTIPLY", tono, 0.8), mate("MULTIPLY", grano, 0.15)), ventana)
     elif mat.name == "Marfil":
@@ -360,12 +441,20 @@ def _arbol(mat):
         emite = mezcla(linea, [c * CUPULA_LUZ[0] for c in AMBAR], [c * CUPULA_LUZ[1] for c in AMBAR_CLARO])
         rug = 0.25
         altura = mate("MULTIPLY", linea, 0.5)
-    else:   # Hangar: la boca abierta va PINTADA (hueco oscuro que brilla, con las pistas de luz del suelo)
-        pista = y_(fuera, entre(mate("FRACT", mate("MULTIPLY_ADD", u, PISTAS / 2.0, 8.5)), PISTA_ANCHO[0], PISTA_ANCHO[1]),
-                   mate("LESS_THAN", v, 0.35))
+    elif mat.name == "Hangar":      # las paredes del hueco: oscuras, con resplandor hacia el fondo y pistas en el suelo
+        pxyz = N.new("ShaderNodeSeparateXYZ")
+        L.new(pos, pxyz.inputs[0])
+        hondo = mate("DIVIDE", mate("SUBTRACT", MEDIO, pxyz.outputs[1]), MEDIO - HUECO[2], 0.0, True)
+        pista = y_(mate("GREATER_THAN", nz, 0.5),
+                   entre(mate("FRACT", mate("MULTIPLY_ADD", pxyz.outputs[0], PISTAS, 8.5)), PISTA_ANCHO[0], PISTA_ANCHO[1]))
+        fondo = mate("MULTIPLY_ADD", hondo, HANGAR_FONDO[1] - HANGAR_FONDO[0], HANGAR_FONDO[0])
         base = (0.030, 0.009, 0.000)
-        emite = mezcla(mate("MAXIMUM", mate("MULTIPLY", pista, HANGAR_LUZ), HANGAR_FONDO), negro, AMBAR)
+        emite = mezcla(mate("MAXIMUM", mate("MULTIPLY", pista, HANGAR_LUZ), fondo), negro, AMBAR)
         rug = 0.4
+    else:   # Luz: las tiras de las aristas
+        base = (0.060, 0.016, 0.000)
+        emite = AMBAR
+        rug = 0.3
 
     mr = N.new("ShaderNodeCombineColor")
     mr.inputs[0].default_value = 1.0

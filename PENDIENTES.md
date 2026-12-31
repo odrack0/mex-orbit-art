@@ -137,17 +137,16 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Monolito-18
 
-- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario lo vea.
+- [ ] **Dictamen del parecido.** 2.ª pasada (tiras continuas, antenas, hangar con hueco), solo en el bestiario. Falta que el usuario lo vea.
 - [ ] **Las Égidas lo protegen.** Dato de diseño del usuario; no hay nada en el server ni en el cliente que
   lo haga (escolta, aparecer juntos, defenderlo). Falta decidir cómo.
-- [ ] **El hangar va pintado.** No hay cavidad ni interior, ni los drones que salen de él en el concepto.
+- [ ] **Hangar vacío.** Ya tiene hueco, pero dentro no hay nada: ni los drones del concepto ni interior.
 - [ ] **Sin estados.** El concepto trae reposo / impacto / despliegue (la compuerta se abre); aquí la de proa
   está siempre abierta y las otras tres siempre cerradas.
-- [ ] **Las tiras de las aristas salen a trazos** (las franjas hundidas quedan tras la columna); en el
-  concepto son continuas.
-- [ ] **Faltan las antenas** del techo y el relieve fino del blindaje (va pintado, por tono de placa).
+- [ ] **Antenas bajas.** No pueden pasar de la cúpula o el validador rechaza por alto; en el concepto son
+  más largas. El relieve fino del blindaje sigue pintado (por tono de placa).
 - [ ] **Tamaño.** 230 px provisional: es grande en pantalla; falta decidirlo viéndolo junto a las Égidas.
-- [ ] **Malla enterrada.** 14,0 % de triángulos nunca visibles (norma: 5 %).
+- [ ] **Malla enterrada.** 20,3 % de triángulos nunca visibles (norma: 5 %).
 - [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
 
 ### Tábano-07
