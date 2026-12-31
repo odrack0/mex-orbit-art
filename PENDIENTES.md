@@ -122,7 +122,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Malla enterrada.** 25,4 % de triángulos nunca visibles (norma: 5 %).
 - [ ] **Sin estado de furia.** El concepto trae una variante roja; no hay nada en el cliente que la use.
 - [ ] **Sin animación.** Solo respira la luz del núcleo, la cavidad y la base de las agujas.
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.31.3`, 3 en el 1-1); falta confirmarlo en el juego.
 
 ### Tábano-07
 
@@ -131,8 +131,8 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal, Tríada, Anémona y Prisma son
-  provisionales, puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75 s con el
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal, Tríada, Anémona, Prisma y Geoda son
+  provisionales, puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75 / 80 s con el
   ION-1). Falta ajustarlos jugando.
 - [ ] **Un Abisal mató a TestBot en el autotest.** La primera corrida tras el alta (30-dic) acabó en
   `AUTOTEST TIMEOUT en fase 2` con «Tu nave fue destruida por Abisal-12» en el chat; la repetición pasó con 0

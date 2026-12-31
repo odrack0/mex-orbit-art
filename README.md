@@ -1890,6 +1890,7 @@ mundo la aclara mucho) y el remolino se separa del cristal azul. Solo cambia la 
 
 Medido: 2 560 tris, caja 1,84 × 2,00 × 0,83, una malla, `validar-modelo.py` **APTO**. En el cliente:
 `assets/npcs/geoda.glb` + `data/npcs/geoda.json`, en el bestiario (MOVIMIENTO 0,025; naranja 2,6 % del
-recorte). **Sin alta en `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**,
+recorte). **En `npc_catalog` desde la migración 2026.12.31.3** (3 en el 1-1 de dev, 5600/4000, números
+provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**,
 triángulos nunca visibles **25,4 %** (la mitad de abajo de la cáscara, las agujas que apuntan abajo y las
 bases bajo las placas).
