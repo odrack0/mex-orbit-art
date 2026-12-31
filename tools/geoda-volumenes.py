@@ -257,9 +257,9 @@ RELIEVE = 0.010
 
 FACETA = (0.45, 0.35, 0.50)         # hacia donde "mira la luz" pintada: cada cara toma su tono segun su normal
 FACETA_RANGO = (-0.25, 0.50)
-ROCA_SOMBRA = (0.090, 0.190, 0.420)     # la roca: blanco azulado
-ROCA = (0.200, 0.390, 0.700)
-ROCA_CLARA = (0.320, 0.570, 0.920)
+ROCA_SOMBRA = (0.060, 0.090, 0.160)     # la roca: gris azulado oscuro (el juego la aclara)
+ROCA = (0.140, 0.200, 0.310)
+ROCA_CLARA = (0.240, 0.330, 0.480)
 ROCA_GRANO = 22.0
 ROCA_RUGOSO = 0.80
 CASCARA_TONO = 0.70                 # la cascara de abajo va mas oscura que las placas (1 = igual)

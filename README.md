@@ -1883,8 +1883,13 @@ verde). Vale para cualquier albedo claro y neutro.
   inclinada y el borde de la boca lo tapa. Quedó flotando a −0,10 (`NUCLEO_POS`), con `NUCLEO_RADIO` 0,100.
   En los renders cenitales de Blender sí se veía; lo delató el retrato del bestiario.
 
+**3.ª pasada (31-dic-2026): la roca, gris oscura.** Con la roca azulada, placas y agujas tenían casi el
+mismo color en el juego y el remolino se perdía. `ROCA_SOMBRA` / `ROCA` / `ROCA_CLARA` bajaron a
+(0,06, 0,09, 0,16) / (0,14, 0,20, 0,31) / (0,24, 0,33, 0,48): en el juego se lee gris piedra (la luz del
+mundo la aclara mucho) y el remolino se separa del cristal azul. Solo cambia la pintura.
+
 Medido: 2 560 tris, caja 1,84 × 2,00 × 0,83, una malla, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/geoda.glb` + `data/npcs/geoda.json`, en el bestiario (MOVIMIENTO 0,022; naranja 2,5 % del
+`assets/npcs/geoda.glb` + `data/npcs/geoda.json`, en el bestiario (MOVIMIENTO 0,025; naranja 2,6 % del
 recorte). **Sin alta en `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**,
 triángulos nunca visibles **25,4 %** (la mitad de abajo de la cáscara, las agujas que apuntan abajo y las
 bases bajo las placas).

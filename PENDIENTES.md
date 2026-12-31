@@ -113,12 +113,10 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Geoda-16
 
-- [ ] **Dictamen del parecido.** 2.ª pasada (placas rotas con astillas, cavidad honda), solo en el bestiario.
+- [ ] **Dictamen del parecido.** 3.ª pasada (placas rotas con astillas, cavidad honda, roca gris), solo en el bestiario.
   Falta que el usuario la vea.
-- [ ] **La roca no es blanca.** Se azuló para que la luz ambiente cálida del juego no la tiña de naranja; aun
-  así quedan caras salmón en la sombra de las placas. El concepto la tiene blanca con grano.
-- [ ] **Roca y cristal se confunden.** Con la roca azulada, placas y agujas tienen casi el mismo color en el
-  juego y el remolino se lee peor que en el concepto. Hay margen: 2 560 triángulos contra 2 000–4 000.
+- [ ] **La roca no es blanca.** Es gris piedra, para separarla del cristal; aun así quedan caras salmón en
+  la sombra de las placas (luz ambiente cálida del juego). El concepto la tiene blanca con grano.
 - [ ] **El núcleo flota.** Está a media altura de la cavidad para que la cámara inclinada lo vea; en el
   concepto asienta en el fondo.
 - [ ] **Malla enterrada.** 25,4 % de triángulos nunca visibles (norma: 5 %).
