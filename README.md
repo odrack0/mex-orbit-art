@@ -1894,3 +1894,43 @@ recorte). **En `npc_catalog` desde la migración 2026.12.31.3** (3 en el 1-1 de 
 provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**,
 triángulos nunca visibles **25,4 %** (la mitad de abajo de la cáscara, las agujas que apuntan abajo y las
 bases bajo las placas).
+
+## NPC mecánico por código: la Égida-17 (31-dic-2026)
+
+Máquina bilateral: **escudo en media luna** a proa (placa blanca con raya roja sobre casco azul marino),
+**reactor** de cúpula ámbar en el centro y **dos brazos** largos a popa, articulados con bisagra y pistón, con
+un **propulsor** en cada punta. Láminas en `source/3d-models/procedural/egida-17/concepto/`. Es un NPC.
+
+```bash
+blender --background --factory-startup --python tools/egida-volumenes.py -- source/3d-models/procedural/egida-17
+SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
+```
+
+Ejes: escudo hacia +Y, alto en Z, simetría en X; unidad = medio largo (frente del escudo a propulsores).
+Superficie dura sobre el octágono, como la Tenaza, con tres primitivas nuevas: `arco()` (octágono barrido por
+un arco de círculo: el escudo y su placa), `torno()` (perfil radio–z girado: base, aro y cúpula del reactor)
+y `cilindro()` (tubo entre dos puntos: bisagras, horquillas, pistones). `viga()` y `bloque()` son las de la
+Tenaza. El atributo `borde` marca la clase de pieza (escudo / brazos) para la pintura.
+
+Diales de forma: `ESCUDO_CENTRO_Y` / `ESCUDO_RADIO` / `ESCUDO_ANGULO` / `ESCUDO_TRAMOS` (el círculo cuyo canto
+de fuera pasa por el frente y acaba en los cuernos), `ESCUDO_ANCHO` / `ESCUDO_Z` / `ESCUDO_CHAFLAN` (centro y
+cuernos), `PLACA_ANGULO` / `PLACA_ANCHO` / `PLACA_Z` / `PLACA_CHAFLAN` / `PLACA_DENTRO`, `MENTON` / `MENTON_Y`,
+`REACTOR`, `BASE` / `ARO` (perfiles de torno), `CUPULA_RADIO` / `CUPULA_Z` / `CUPULA_ALTO` / `CUPULA_ANILLOS`,
+`REACTOR_LADOS`, `GRAPA` / `GRAPA_RADIO`, `BRAZO` / `BRAZO_PLACA` (secciones de viga), `PROPULSOR` /
+`PROPULSOR_POS`, `BISAGRA` / `BISAGRA_LADOS`, `HORQUILLA`, `PISTON` / `PISTON_FUNDA` / `PISTON_LADOS`.
+
+Diales de pintura: `MARFIL_SOMBRA` / `MARFIL`, `AZUL_SOMBRA` / `AZUL` / `AZUL_CANTO`, `ROJO`, `ACERO_SOMBRA` /
+`ACERO`, `ORO`, `OXIDO`, `AMBAR` / `AMBAR_CLARO`, `ROCE`, `RAYA_ESCUDO` / `RAYA_BRAZO` (la raya roja, en
+coordenadas de la pieza), `JUNTAS_ESCUDO` / `JUNTAS_BRAZO` / `JUNTA_ANCHO` / `JUNTA_TONO`, `BRANQUIAS` (las
+tres rendijas del brazo), `BANDA` (el oro de bisagras y fundas), `CELDAS` / `CELDA_LINEA` / `CUPULA_LUZ` (la
+malla de celdas de la cúpula, un Voronoi).
+
+Afinado: las placas blancas se estrecharon (`PLACA_ANCHO` 0,100 → 0,084; las de los brazos de 0,066–0,072 a
+0,056–0,060) para que el azul asome desde arriba. Calibrado en el bestiario: el ámbar con verde 0,33 / 0,56
+salía **amarillo** en el juego → `AMBAR` (1, 0,20, 0) y `AMBAR_CLARO` (1, 0,36, 0,02); el blanco neutro
+salía rosado por la luz ambiente cálida → `MARFIL` (0,45, 0,56, 0,59), con menos rojo.
+
+Medido: 2 016 tris, caja 1,23 × 2,00 × 0,37, una malla, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/egida.glb` + `data/npcs/egida.json`, en el bestiario (MOVIMIENTO 0,013). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+**12,8 %** (lo de abajo del casco y lo que tapan las placas).

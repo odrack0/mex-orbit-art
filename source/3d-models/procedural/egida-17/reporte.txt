@@ -1,0 +1,2 @@
+triangulos 2016
+caja       X 1.225  Y 2.002  Z 0.372

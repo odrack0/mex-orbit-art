@@ -124,6 +124,18 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Sin animación.** Solo respira la luz del núcleo, la cavidad y la base de las agujas.
 - [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.31.3`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Égida-17
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **El escudo es un arco liso.** En el concepto el frente tiene un mentón facetado con muesca y los
+  cuernos acaban en un bloque azul ancho; aquí hay un mentón simple y los cuernos se afinan.
+- [ ] **Los brazos son rectos.** En el concepto la placa hace un quiebro y lleva un escalón hacia el
+  propulsor, que es una boca rectangular con marco; aquí es un bloque de luz en la punta.
+- [ ] **Bisagras gruesas y simples.** Son un cilindro con banda de oro; faltan los discos concéntricos.
+- [ ] **Malla enterrada.** 12,8 % de triángulos nunca visibles (norma: 5 %).
+- [ ] **Sin animación.** Los brazos tienen bisagra pero no se mueven; solo respira la luz.
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda
