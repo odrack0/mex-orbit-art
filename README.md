@@ -2210,3 +2210,21 @@ mide 141). Lo que empañaba eran tres cosas, y ninguna era la resolución:
 Medido: los tres **APTO**, 2 236 tris, cuatro marcadores. La mejora se ha visto en los renders de Blender;
 **sigue sin verse en el juego**, y allí la nitidez depende además del filtrado de texturas del cliente
 (mipmaps sin anisotropía configurada en el proyecto), que no se ha tocado ni medido.
+
+### La Manta vuela en dev (31-dic-2026)
+
+Migración `2026.12.31.8` (mex-orbit-data-base): los tres diseños entran como tres naves del catálogo, con
+los números de la Phoenix. Las dos cuentas de dev tienen las tres; la del usuario lleva activa la Fuego.
+Autotest completo **OK con cada diseño activo** (12 especies, 0 muertes). Capturas con la cámara del juego:
+`juego-cerca-<code>.png`, `juego-vuelo-<code>.png`, y las tres juntas en `juego-tres.png` (tamaño real) y
+`juego-tres-x4.png` (ampliada 4×).
+
+Lo que se ve con la luz del juego:
+
+- **Nitidez.** La nave mide ~110 px en pantalla. A ese tamaño se leen los galones, las lenguas de fuego, el
+  camuflaje, las bandas y los aros de luz; el límite es el tamaño en pantalla, no la textura. No se ve
+  emborronado por el filtrado con la cámara inclinada.
+- **Las rosas de los vientos casi no se leen** (unos 6 px).
+- **La plata sale rosada/crema**, no gris frío: el ambiente cálido le suma rojo, y junto al planeta rojo
+  más. Afecta al diseño base («solo metales») y al polar. Sin corregir.
+- Las juntas en brasa del diseño fuego no se distinguen a este tamaño.
