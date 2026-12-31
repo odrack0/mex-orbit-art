@@ -1754,15 +1754,22 @@ bulbos salían **amarillos** en el juego; quedaron en (1, 0,20, 0) y (1, 0,38, 0
 **2.ª pasada (misma tarde)**: la **roseta en volumen**. Cada pétalo es un cordón en gota (`barrido()` de 4
 lados) apoyado sobre la piel de la cúpula, cuya altura da `altura_cupula(radio)`. Diales: `ROSETA` (tiene que
 coincidir con `PETALOS`) / `ROSETA_RADIO` / `ROSETA_ANCHO` / `ROSETA_PANZA` / `ROSETA_GROSOR` / `ROSETA_SALE` /
-`ROSETA_PASOS` / `ROSETA_LADOS`. La franja que antes pintaba el nervio se queda debajo, casi negra
+`ROSETA_PASOS` / `ROSETA_LADOS` (hoy `ROSETA_CARAS`, ver 3.ª pasada). La franja que antes pintaba el nervio se queda debajo, casi negra
 (`NERVIO_SOMBRA`, `NERVIO_GROSOR` 0,034), como sombra de contacto. Y el **núcleo de los bulbos** pasa de una
 banda de ruido a una brasa redonda en la cara de arriba y de abajo: distancia a su centro a lo largo (`NUCLEO`,
 en `fv`) y hacia los costados (`NUCLEO_CARA`, en 1 − |nz|), con corazón claro (`NUCLEO_BLANCO`) y un cerco
 oscuro alrededor (`NUCLEO_HALO`) que es lo que lo marca. Recortado solo por `fv` y por |nz| salía un parche
 rectangular.
 
-Medido (2.ª versión): 3 484 tris, caja 2,19 × 2,03 × 0,69, una pieza, `validar-modelo.py` **APTO**. En el
-cliente: `assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,027). **Sin alta en
+**3.ª pasada (31-dic-2026)**: los cordones salían angulosos (tubo de 4 lados, 7 pasos por lado). Ahora cada
+pétalo es una **media caña** cerrada en lazo (`cordon()`): solo el arco de arriba, sin fondo ni tapas, porque
+la mitad de abajo iba enterrada. Con `ROSETA_CARAS` = 4 es tan redonda como un tubo de 8 lados y gasta lo que
+uno de 4; lo ahorrado se fue a 9 pasos por lado (`ROSETA_PASOS`). El arco se abre hacia fuera de
+`ROSETA_CENTRO_Z` (un punto del eje bajo la cúpula) y su eje va algo hundido (`ROSETA_SALE` negativo) para que
+los bordes no floten sobre las facetas de la cúpula. `ROSETA_GROSOR` 0,030.
+
+Medido (3.ª versión): 3 764 tris, caja 2,19 × 2,03 × 0,68, una pieza, `validar-modelo.py` **APTO**. En el
+cliente: `assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,033). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
-12,4 % (tapas de las piezas enterradas y la mitad de cada cordón de la roseta, hundida en la cúpula); dentro
-del rango de triángulos (2 000–4 000), con poco margen.
+7,6 % (tapas de las piezas enterradas; bajó de 12,4 % al quitar el fondo de los cordones); dentro del rango de
+triángulos (2 000–4 000), con unos 230 de margen.

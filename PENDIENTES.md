@@ -85,18 +85,18 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Anémona-14
 
-- [ ] **Dictamen del parecido.** 2.ª versión (roseta en volumen, núcleo de los bulbos marcado), solo en el
-  bestiario. Falta que el usuario la vea.
-- [ ] **Los cordones de la roseta son angulosos.** Sección de 4 lados y 7 pasos por lado: de cerca se ven como
-  cintas con quiebros, no como los nervios redondos y fundidos del concepto. Queda poco margen de triángulos
-  (3 484 de 4 000). Diales: `ROSETA_LADOS`, `ROSETA_PASOS`.
+- [ ] **Dictamen del parecido.** 3.ª versión (roseta en volumen y redondeada, núcleo de los bulbos marcado),
+  solo en el bestiario. Falta que el usuario la vea.
+- [ ] **Sin margen de triángulos.** 3 764 de 4 000: cualquier detalle nuevo en geometría hay que pagarlo
+  quitando de otro sitio (bulbos de 8 lados, cilios).
+- [ ] **Los pétalos no se funden entre sí.** En el concepto los nervios de pétalos vecinos se unen en la base y
+  hacia la boca; aquí cada gota es un lazo suelto que toca al vecino.
 - [ ] **Los bulbos no se ven translúcidos.** En el concepto son gotas de cristal con el núcleo dentro; aquí son
   opacos con el núcleo pintado encima.
 - [ ] **Los tentáculos de atrás tapan los bulbos diagonales** en el retrato del juego.
 - [ ] **Falda de abajo sin detalle.** El concepto tiene pliegues radiales en la vista inferior; aquí es crema liso.
 - [ ] **Sin animación.** Tentáculos y bulbos piden esqueleto; hoy solo respira la luz.
-- [ ] **Error de la norma low-poly.** 12,4 % de triángulos nunca visibles (tapas enterradas y la mitad de
-  cada cordón de la roseta, hundida en la cúpula).
+- [ ] **Error de la norma low-poly.** 7,6 % de triángulos nunca visibles (tapas de piezas enterradas).
 - [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
 
 ### Tábano-07

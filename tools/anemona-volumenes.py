@@ -47,15 +47,16 @@ TENTACULO_SUAVE = 2                 # puntos por tramo al suavizar la curva
 CILIOS = (3, 14)                    # entre que puntos de la curva suavizada lleva cilios (el gancho no)
 CILIO = (0.075, 0.014, 0.4)         # largo, grosor de la raiz, cuanto apunta hacia arriba
 
-# la roseta en volumen: cada petalo es un cordon cerrado en gota, apoyado sobre la cupula
+# la roseta en volumen: cada petalo es una media cana cerrada en gota, apoyada sobre la cupula
 ROSETA = 10                         # petalos (tiene que coincidir con PETALOS, el de la pintura)
 ROSETA_RADIO = (0.120, 0.500)       # de que radio a que radio va cada petalo (en planta)
 ROSETA_ANCHO = 0.40                 # medio ancho maximo, en fraccion de su sector
 ROSETA_PANZA = 1.4                  # > 1 lleva la panza hacia fuera
-ROSETA_GROSOR = 0.024               # radio del cordon
-ROSETA_SALE = 0.008                 # cuanto se levanta el eje del cordon sobre la piel de la cupula
-ROSETA_PASOS = (0.0, 0.12, 0.28, 0.48, 0.68, 0.86, 1.0)    # avances muestreados por cada lado de la gota
-ROSETA_LADOS = 4
+ROSETA_GROSOR = 0.030               # radio del cordon
+ROSETA_SALE = -0.010                # altura del eje del cordon respecto a la piel (negativo: los bordes se hunden)
+ROSETA_PASOS = (0.0, 0.07, 0.17, 0.30, 0.45, 0.60, 0.75, 0.89, 1.0)    # avances muestreados por cada lado de la gota
+ROSETA_CARAS = 4                    # caras del arco (media cana): 4 = tan redondo como un tubo de 8 lados
+ROSETA_CENTRO_Z = -0.150            # desde que punto del eje "mira hacia fuera" el arco (el centro de la cupula)
 
 M_DOMO, M_BULBO, M_TENTACULO, M_NERVIO = range(4)
 
@@ -105,6 +106,30 @@ def barrido(bm, C, mat, puntos, radios, lados, arriba=(0.0, 0.0, 1.0)):
     loft(bm, C, mat, anillos)
 
 
+def cordon(bm, C, mat, puntos, radio, caras, centro):
+    """Media cana cerrada en lazo: solo el arco de arriba, sin fondo ni tapas (lo de abajo iria enterrado).
+    El arco se abre hacia fuera de `centro`. fu = a traves del arco, fv = avance por el lazo."""
+    pts = [Vector(p) for p in puntos]
+    n = len(pts)
+    filas = []
+    for j, p in enumerate(pts):
+        T = (pts[(j + 1) % n] - pts[j - 1]).normalized()
+        Nn = p - centro
+        Nn = (Nn - T * Nn.dot(T)).normalized()
+        B = T.cross(Nn)
+        fila = []
+        for i in range(caras + 1):
+            a = pi * i / caras
+            vt = bm.verts.new(p + (B * cos(a) + Nn * sin(a)) * radio)
+            vt[C["fu"]], vt[C["fv"]], vt[C["borde"]], vt[C["tono"]] = i / caras, j / n, 0.0, 0.0
+            fila.append(vt)
+        filas.append(fila)
+    for j in range(n):
+        j2 = (j + 1) % n
+        for i in range(caras):
+            bm.faces.new((filas[j][i], filas[j][i + 1], filas[j2][i + 1], filas[j2][i])).material_index = mat
+
+
 def suave(puntos, sub):
     """Curva de Catmull-Rom por los puntos de paso, con `sub` muestras por tramo."""
     P = [Vector(p) for p in puntos]
@@ -141,14 +166,14 @@ def construir():
                 [r * escala for _, r in BULBO], BULBO_LADOS)
     sector = 2 * pi / ROSETA
     lado = [(s_, ROSETA_ANCHO * sin(pi * s_ ** ROSETA_PANZA) ** 0.6 * sector) for s_ in ROSETA_PASOS]
-    gota = [(s_, w) for s_, w in lado] + [(s_, -w) for s_, w in lado[-2::-1]]
+    gota = [(s_, w) for s_, w in lado] + [(s_, -w) for s_, w in lado[-2:0:-1]]     # lazo cerrado, sin repetir
     for k in range(ROSETA):
         centro = sector * k
         lazo = []
         for s_, w in gota:
             rho = ROSETA_RADIO[0] + (ROSETA_RADIO[1] - ROSETA_RADIO[0]) * s_
             lazo.append((rho * cos(centro + w), rho * sin(centro + w), altura_cupula(rho) + ROSETA_SALE))
-        barrido(bm, C, M_NERVIO, lazo, [ROSETA_GROSOR] * len(lazo), ROSETA_LADOS)
+        cordon(bm, C, M_NERVIO, lazo, ROSETA_GROSOR, ROSETA_CARAS, Vector((0.0, 0.0, ROSETA_CENTRO_Z)))
     curva = suave(TENTACULO, TENTACULO_SUAVE)
     n = len(curva) - 1
     g0, g1 = TENTACULO_GROSOR
