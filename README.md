@@ -1818,6 +1818,6 @@ núcleo, que es quien tapa el centro. Eso bajó los triángulos a 1 984, por deb
 (2 000), y `RELLENO` subió de 78 a 86.
 
 Medido (2.ª versión): 2 128 tris, caja 2,05 × 2,00 × 1,13, una malla, `validar-modelo.py` **APTO**. En el
-cliente: `assets/npcs/prisma.glb` + `data/npcs/prisma.json`, en el bestiario (MOVIMIENTO 0,021). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+cliente: `assets/npcs/prisma.glb` + `data/npcs/prisma.json`, en el bestiario (MOVIMIENTO 0,021). En
+`npc_catalog` desde la migración `2026.12.31.2` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 **17,1 %** (era 33,6 %): las agujas se siguen cruzando cerca del centro.
