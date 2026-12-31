@@ -2123,3 +2123,42 @@ Pedida por el usuario; los números no se tocan.
 Medido: **1 816 tris**, **APTO**, marcadores en su sitio. Norma low-poly: **1 error**, triángulos nunca visibles 27,7 % (las 20 aristas no-manifold eran las dos tapas de la boca y ya no están). En el juego (capturas `renders/juego-cerca.png` y
 `juego-vuelo.png`, cuenta del autotest, autotest completo OK antes de abrir la boca): aluminio plateado,
 mejillas, rejillas y luces se leen. **La turbina solo se ha visto en Blender**, no en el juego.
+
+## Segunda nave por código: la Manta-04, una geometría y tres diseños
+
+Pedida el 31-dic-2026: «siempre es la misma base pero con diferente textura». `tools/manta-volumenes.py`
+modela UNA malla y la pinta según `DISENO=base|fuego|polar`; cada diseño sale en su carpeta
+(`source/3d-models/procedural/manta-04/<diseño>/`) con su GLB, texturas, renders y reporte. Las láminas
+están en `concepto/` y la comparativa en `tres-disenos.png`.
+
+```bash
+DISENO=fuego blender --background --factory-startup --python tools/manta-volumenes.py -- source/3d-models/procedural/manta-04
+```
+
+**Forma** (común a los tres; proa a +Y): cuerpo por secciones (`CUERPO`, `CUERPO_ANILLOS`, `CUERPO_LADOS`,
+`CUERPO_CUADRA`), sensor de proa (`SENSOR*`), cúpula octogonal (`CUPULA*`), dos motores elevados (`MOTOR_X`,
+`MOTOR`, `MOTOR_TAPA` = desde dónde llevan el color de acento) sobre un pilón (`PILON`) y unidos por tubos
+(`TUBOS`, `TUBO`), brazos traseros (`BRAZO`) con rotor (`ROTOR_RADIO`, `ROTOR_ARO`, `ROTOR_DISCO`,
+`ROTOR_LADOS`), alas de proa (`ALA`, `ALA_Z`) con góndola (`GONDOLA_X`, `GONDOLA`, `GONDOLA_PLACA`) y dos
+cañones (`CANON`, `CANON_APARTA`). Marcadores: `tobera_1/2` en la popa de cada motor, `canon_izq/der` en la
+punta de cada góndola.
+
+**Pintura.** Lo único que cambia entre diseños es la tabla `DISENOS`: `casco` (sombra, claro), `acento`,
+`cristal` (fondo, faceta, cuánto emite), `luz`, `rotor` (si el aro del rotor y la lámpara del motor emiten) y
+`patron`:
+
+| diseño | casco | acento | patrón | emite |
+|---|---|---|---|---|
+| base | `PLATA` | verde | `franjas` (`FRANJA_CASCO`, `FRANJA_BRAZO`) | solo la lente de proa |
+| fuego | `CARBON` | amarillo | `llamas` (`LLAMA`, `LLAMA_ESCALA`, `LLAMA_UMBRAL`, `LLAMA_LUZ`) + `BLOQUE` | llamas, cristal ámbar, rotores |
+| polar | `PLATA` | azul marino | `rosas` (`PANEL`, `PANEL_BRAZO`, `ROSA_CASCO`, `ROSA_BRAZO`) | rotores, lámparas y lente, en cian |
+
+Comunes: `PANZA`, `MARCO`, `MAQUINA`, `BRONCE`, los cristales del cuerpo (`VIDRIO`, `VIDRIO_MARCO`, `LOMO`,
+`FACETAS`), juntas (`PLACAS`, `PLACA_LINEA`), rotor (`ASPAS`, `ROTOR_LUZ`) y `MOTOR_LAMPARA`. Los cristales
+del cuerpo son pintura sobre el casco, no malla aparte.
+
+**Medido** (los tres iguales): 2 236 tris, caja 0,876 × 1,232 × 0,253, **APTO**, cuatro marcadores en su
+sitio (`juego-anclajes-<code>.png`). Norma low-poly: **3 errores** — 16 triángulos degenerados, 8 aristas
+no-manifold, 13,1 % nunca visibles. En el cliente son tres fichas (`manta`, `manta_fuego`, `manta_polar`),
+cada una con su GLB. **No está dada de alta en el server ni se ha visto con la luz del juego**: los colores
+son los calibrados con la Nimbo, sin comprobar aquí.

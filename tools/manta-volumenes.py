@@ -1,0 +1,676 @@
+"""Manta-04: NAVE con TRES DISENOS (base, fuego y polar) sobre la MISMA geometria, modelada por codigo.
+Cuerpo de manta con dos cristales a los lados de un lomo, cupula octogonal, dos motores elevados a popa,
+dos brazos traseros con rotor, y dos alas cortas a proa con gondola de canones.
+
+  DISENO=base  blender --background --factory-startup --python tools/manta-volumenes.py -- source/3d-models/procedural/manta-04
+  DISENO=fuego ...      DISENO=polar ...
+  SIN_TEXTURA=1 ...   # solo la forma, renders en <diseno>/renders-forma/
+
+Cada diseno sale en su carpeta (<salida>/<diseno>/): glb, texturas, renders y reporte. La malla es identica en
+los tres: solo cambia la pintura (tabla DISENOS). Ejes: proa hacia +Y, alto en Z. Marcadores para el
+cliente: tobera_1 / tobera_2 (popa de cada motor) y canon_izq / canon_der (punta de las gondolas).
+Diales documentados en el README de arte.
+"""
+import bpy
+import bmesh
+import os
+import sys
+from math import cos, pi, radians, sin, sqrt
+from mathutils import Matrix, Vector
+
+SIN_TEXTURA = os.environ.get("SIN_TEXTURA") == "1"
+DISENO = os.environ.get("DISENO", "base")
+
+# ----------------------------------------------------------------- diales de forma
+# el cuerpo, de proa a popa: (y, medio ancho, z de abajo, z de arriba)
+CUERPO = [(0.600, 0.035, -0.020, 0.020), (0.540, 0.100, -0.040, 0.040), (0.420, 0.190, -0.055, 0.062),
+          (0.260, 0.235, -0.060, 0.075), (0.100, 0.210, -0.060, 0.080), (-0.020, 0.150, -0.050, 0.070),
+          (-0.080, 0.100, -0.040, 0.050)]
+CUERPO_ANILLOS = 13
+CUERPO_LADOS = 24
+CUERPO_CUADRA = 0.90        # exponente de la seccion: 1 = elipse, menos = mas cuadrada
+# el sensor de proa: tornos sobre el eje +Y. Perfil (radio, avance)
+SENSOR = (0.600, 0.000)
+SENSOR_ARO = [(0.036, -0.020), (0.036, 0.012), (0.025, 0.020)]
+SENSOR_LENTE = [(0.023, 0.016), (0.015, 0.030), (0.003, 0.034)]
+# la cupula: tornos verticales de 8 lados. Perfil (radio, z)
+CUPULA = (0.000, 0.100)
+CUPULA_BASE = [(0.088, 0.050), (0.088, 0.086), (0.073, 0.093)]
+CUPULA_CRISTAL = [(0.071, 0.089), (0.049, 0.126)]
+CUPULA_TAPA = [(0.049, 0.126), (0.040, 0.134), (0.003, 0.136)]
+# los motores: cajas a lo largo de Y. Secciones (y, medio ancho, z de abajo, z de arriba, chaflan)
+MOTOR_X = 0.068
+MOTOR = [(0.045, 0.030, 0.085, 0.135, 0.010), (0.020, 0.048, 0.068, 0.152, 0.012), (-0.200, 0.048, 0.068, 0.152, 0.012),
+         (-0.205, 0.058, 0.058, 0.166, 0.014), (-0.400, 0.058, 0.058, 0.166, 0.014), (-0.415, 0.046, 0.070, 0.154, 0.012)]
+MOTOR_TAPA = -0.2025        # de aqui a popa el motor lleva el color de acento
+PILON = [(0.020, 0.100, 0.030, 0.075, 0.010), (-0.160, 0.100, 0.030, 0.075, 0.010)]
+TUBOS = ((-0.040, 0.160), (-0.100, 0.160))      # los tubos de bronce que cruzan entre motores: (y, z)
+TUBO = (0.012, 0.022)       # medio ancho y grueso
+# los brazos de los rotores: de donde a donde (x, y), medio ancho en cada extremo, grueso
+BRAZO = ((0.110, 0.120), (0.300, -0.400), 0.080, 0.032, 0.030)
+ROTOR_RADIO = 0.100         # del centro del rotor a la punta del brazo
+ROTOR_ARO = [(0.076, -0.022), (0.100, -0.026), (0.104, 0.000), (0.100, 0.030), (0.076, 0.026), (0.076, -0.022)]
+ROTOR_DISCO = [(0.003, -0.006), (0.078, -0.006), (0.078, 0.004), (0.022, 0.004), (0.016, 0.022), (0.003, 0.030)]
+ROTOR_LADOS = 16
+# las alas de proa y sus gondolas
+ALA = ((0.150, 0.400), (0.330, 0.390), 0.060, 0.045, 0.022)
+ALA_Z = -0.020
+GONDOLA_X = 0.345
+GONDOLA = [(0.475, 0.036, -0.075, -0.020, 0.010), (0.460, 0.050, -0.082, -0.012, 0.012),
+           (0.330, 0.050, -0.082, -0.012, 0.012), (0.310, 0.038, -0.072, -0.020, 0.010)]
+GONDOLA_PLACA = [(0.440, 0.030, -0.014, -0.002, 0.006), (0.350, 0.030, -0.014, -0.002, 0.006)]
+CANON = [(0.535, 0.009, -0.058, -0.040, 0.003), (0.470, 0.009, -0.058, -0.040, 0.003)]
+CANON_APARTA = 0.017        # cada canon, a un lado del centro de la gondola
+
+M_CASCO, M_CRISTAL, M_METAL, M_OSCURO, M_COLOR, M_MOTOR, M_ROTOR, M_LUZ, M_BRONCE = range(9)
+SUELTO = 2.0    # valor de fu de las piezas de metal que NO son viga (las vigas llevan fu de -1 a 1)
+
+
+# ----------------------------------------------------------------- primitivas
+def curva(tabla, y):
+    """Interpola una tabla (y, ...) ordenada de proa a popa con Catmull-Rom."""
+    n = len(tabla)
+    for k in range(n - 1):
+        if tabla[k][0] >= y >= tabla[k + 1][0]:
+            break
+    p0, p1, p2, p3 = tabla[max(k - 1, 0)], tabla[k], tabla[k + 1], tabla[min(k + 2, n - 1)]
+    t = (y - p1[0]) / (p2[0] - p1[0])
+    return [0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t ** 3)
+            for a, b, c, d in zip(p0[1:], p1[1:], p2[1:], p3[1:])]
+
+
+def potencia(v, e):
+    return (1 if v >= 0 else -1) * abs(v) ** e
+
+
+def octagono(a, b, c):
+    """Las 8 esquinas (da, db) de un rectangulo de medio lado a x b con chaflan c."""
+    return [(a - c, b), (-(a - c), b), (-a, b - c), (-a, -(b - c)), (-(a - c), -b), (a - c, -b), (a, -(b - c)), (a, b - c)]
+
+
+def loft(bm, C, mat, anillos, tapas=(True, True)):
+    """anillos: listas de (punto, fu, fv) con el mismo numero de esquinas. tapas = si cierra cada extremo."""
+    filas = []
+    for anillo in anillos:
+        fila = []
+        for p, fu, fv in anillo:
+            vt = bm.verts.new(p)
+            vt[C["fu"]], vt[C["fv"]] = fu, fv
+            fila.append(vt)
+        filas.append(fila)
+    n = len(filas[0])
+    for j in range(len(filas) - 1):
+        for i in range(n):
+            i2 = (i + 1) % n
+            bm.faces.new((filas[j][i], filas[j][i2], filas[j + 1][i2], filas[j + 1][i])).material_index = mat
+    if tapas[0]:
+        bm.faces.new(filas[0][::-1]).material_index = mat
+    if tapas[1]:
+        bm.faces.new(filas[-1]).material_index = mat
+
+
+def torno_y(bm, C, mat, centro, perfil, lados):
+    """perfil (radio, avance) girado alrededor del eje Y, hacia proa. centro = (y, z)."""
+    n = len(perfil) - 1
+    loft(bm, C, mat, [[(Vector((r * cos(2 * pi * i / lados), centro[0] + d, centro[1] + r * sin(2 * pi * i / lados))),
+                        i / lados, j / n) for i in range(lados)] for j, (r, d) in enumerate(perfil)])
+
+
+def torno_z(bm, C, mat, centro, perfil, lados, tapas=(True, True), giro=0.0):
+    """perfil (radio, z) girado alrededor del eje vertical. centro = (x, y). fu = vuelta, fv = avance."""
+    n = len(perfil) - 1
+    loft(bm, C, mat, [[(Vector((centro[0] + r * cos(giro + 2 * pi * i / lados), centro[1] + r * sin(giro + 2 * pi * i / lados), z)),
+                        i / lados, j / n) for i in range(lados)] for j, (r, z) in enumerate(perfil)], tapas)
+
+
+def caja_y(bm, C, mat, cx, secciones, fu=None):
+    """Caja a lo largo de Y: secciones (y, medio ancho, z de abajo, z de arriba, chaflan). fu = posicion a lo
+    ancho (-1..1) salvo que se fije."""
+    n = len(secciones) - 1
+    loft(bm, C, mat, [[(Vector((cx + dx, y, (z0 + z1) / 2 + dz)), dx / a if fu is None else fu, j / n)
+                       for dx, dz in octagono(a, (z1 - z0) / 2, c)] for j, (y, a, z0, z1, c) in enumerate(secciones)])
+
+
+def viga(bm, C, mat, p0, p1, a0, a1, grueso, z, fu=None):
+    """Viga plana de p0 a p1 (x, y): medio ancho a0 -> a1. fu = -1..1 a lo ancho, fv = 0..1 a lo largo."""
+    p0, p1 = Vector((p0[0], p0[1], z)), Vector((p1[0], p1[1], z))
+    d = (p1 - p0).normalized()
+    lado, alto = Vector((-d.y, d.x, 0.0)), Vector((0.0, 0.0, grueso / 2))
+    pasos = 3
+    loft(bm, C, mat, [[(p0 + (p1 - p0) * (k / pasos) + lado * (sl * (a0 + (a1 - a0) * k / pasos)) + alto * sz,
+                        sl if fu is None else fu, k / pasos) for sl, sz in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+                      for k in range(pasos + 1)])
+
+
+def construir():
+    bm = bmesh.new()
+    # atributos para la pintura (se borran antes de exportar). En el cuerpo: fu = |x| / medio ancho (0 = lomo,
+    # 1 = canto), fv = eslora (0 = popa, 1 = proa). En las vigas: fu = -1..1 a lo ancho, fv = 0..1 a lo largo.
+    C = {n: bm.verts.layers.float.new(n) for n in ("fu", "fv")}
+    y0, y1 = CUERPO[0][0], CUERPO[-1][0]
+    anillos = []
+    for k in range(CUERPO_ANILLOS):
+        y = y0 + (y1 - y0) * k / (CUERPO_ANILLOS - 1)
+        w, zb, zt = curva(CUERPO, y)
+        anillo = []
+        for i in range(CUERPO_LADOS):
+            a = 2 * pi * i / CUERPO_LADOS
+            s = sin(a)
+            x = w * potencia(cos(a), CUERPO_CUADRA)
+            anillo.append((Vector((x, y, (zt if s >= 0 else -zb) * potencia(s, CUERPO_CUADRA))), abs(x) / w, (y - y1) / (y0 - y1)))
+        anillos.append(anillo)
+    loft(bm, C, M_CASCO, anillos)
+    torno_y(bm, C, M_METAL, SENSOR, SENSOR_ARO, 12)
+    torno_y(bm, C, M_LUZ, SENSOR, SENSOR_LENTE, 12)
+    torno_z(bm, C, M_METAL, CUPULA, CUPULA_BASE, 8, giro=pi / 8)
+    torno_z(bm, C, M_CRISTAL, CUPULA, CUPULA_CRISTAL, 8, giro=pi / 8)
+    torno_z(bm, C, M_METAL, CUPULA, CUPULA_TAPA, 8, giro=pi / 8)
+    caja_y(bm, C, M_OSCURO, 0.0, PILON)
+    for y, z in TUBOS:
+        viga(bm, C, M_BRONCE, (-MOTOR_X, y), (MOTOR_X, y), TUBO[0], TUBO[0], TUBO[1], z)
+    for lado in (1, -1):
+        caja_y(bm, C, M_MOTOR, lado * MOTOR_X, MOTOR)
+        (bx0, by0), (bx1, by1), a0, a1, grueso = BRAZO
+        viga(bm, C, M_METAL, (lado * bx0, by0), (lado * bx1, by1), a0, a1, grueso, 0.0)
+        d = Vector((bx1 - bx0, by1 - by0)).normalized() * ROTOR_RADIO
+        rotor = (lado * (bx1 + d.x), by1 + d.y)
+        torno_z(bm, C, M_METAL, rotor, ROTOR_ARO, ROTOR_LADOS, tapas=(False, False))
+        torno_z(bm, C, M_ROTOR, rotor, ROTOR_DISCO, ROTOR_LADOS)
+        (ax0, ay0), (ax1, ay1), a0, a1, grueso = ALA
+        viga(bm, C, M_METAL, (lado * ax0, ay0), (lado * ax1, ay1), a0, a1, grueso, ALA_Z, fu=SUELTO)
+        caja_y(bm, C, M_COLOR, lado * GONDOLA_X, GONDOLA)
+        caja_y(bm, C, M_METAL, lado * GONDOLA_X, GONDOLA_PLACA, fu=SUELTO)
+        for t in (-1, 1):
+            caja_y(bm, C, M_OSCURO, lado * GONDOLA_X + t * CANON_APARTA, CANON)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.normal_update()
+    me = bpy.data.meshes.new("Manta")
+    bm.to_mesh(me)
+    bm.free()
+    for nombre, color, metal, rugoso in (("Casco", (0.45, 0.47, 0.50), 0.3, 0.45), ("Cristal", (0.03, 0.08, 0.20), 0.0, 0.15),
+                                         ("Metal", (0.40, 0.42, 0.45), 0.3, 0.45), ("Oscuro", (0.05, 0.05, 0.055), 0.4, 0.5),
+                                         ("Color", (0.15, 0.30, 0.05), 0.1, 0.5), ("Motor", (0.06, 0.06, 0.065), 0.4, 0.5),
+                                         ("Rotor", (0.10, 0.10, 0.11), 0.4, 0.5), ("Luz", (0.1, 0.4, 1.0), 0.0, 0.3),
+                                         ("Bronce", (0.30, 0.18, 0.06), 0.5, 0.4)):
+        m = bpy.data.materials.new(nombre)
+        m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*color, 1.0)
+        b.inputs["Metallic"].default_value = metal
+        b.inputs["Roughness"].default_value = rugoso
+        me.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = True
+    me.set_sharp_from_angle(angle=radians(38.0))
+    ob = bpy.data.objects.new("Manta", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def marcadores():
+    """(nombre, posicion, ancho) de los nodos vacios que lee el cliente."""
+    y, a, z0, z1, _ = MOTOR[-1]
+    return [("tobera_1", (-MOTOR_X, y, (z0 + z1) / 2), 2 * a), ("tobera_2", (MOTOR_X, y, (z0 + z1) / 2), 2 * a),
+            ("canon_izq", (-GONDOLA_X, CANON[0][0], (CANON[0][2] + CANON[0][3]) / 2), 0.04),
+            ("canon_der", (GONDOLA_X, CANON[0][0], (CANON[0][2] + CANON[0][3]) / 2), 0.04)]
+
+
+# ----------------------------------------------------------------- texturas
+# Los colores se calibran con la luz del JUEGO: el ambiente es calido y le suma rojo a todo, y el metal alto
+# se apaga (sin reflejos). Por eso los grises van frios y con poco metal.
+TEX_LADO = 1024
+TEX_MUESTRAS = 8
+TEX_MARGEN = 3
+TEX_ISLA = 0.004
+RELIEVE = 0.006
+
+PLATA = ((0.200, 0.320, 0.380), (0.360, 0.540, 0.620))
+CARBON = ((0.016, 0.020, 0.026), (0.050, 0.060, 0.072))
+# Lo UNICO que cambia entre disenos. casco = (sombra, claro); acento; cristal = (fondo, faceta, cuanto emite);
+# luz = color de lo que emite; rotor = cuanto emite el aro de luz del rotor; patron = el dibujo del casco.
+DISENOS = {
+    "base": dict(casco=PLATA, acento=(0.085, 0.260, 0.030), cristal=((0.012, 0.045, 0.150), (0.060, 0.160, 0.360), 0.0),
+                 luz=(0.050, 0.350, 1.000), rotor=0.0, patron="franjas"),
+    "fuego": dict(casco=CARBON, acento=(0.800, 0.420, 0.000), cristal=((0.140, 0.035, 0.000), (0.420, 0.150, 0.000), 0.35),
+                  luz=(1.000, 0.200, 0.000), rotor=1.0, patron="llamas"),
+    "polar": dict(casco=PLATA, acento=(0.008, 0.045, 0.200), cristal=((0.012, 0.050, 0.170), (0.070, 0.200, 0.420), 0.0),
+                  luz=(0.000, 0.700, 1.000), rotor=1.0, patron="rosas"),
+}
+D = DISENOS[DISENO]
+PANZA = (0.020, 0.024, 0.030)           # la cara de abajo
+MARCO = (0.022, 0.026, 0.032)           # el marco oscuro de los cristales
+MAQUINA = ((0.012, 0.014, 0.018), (0.050, 0.058, 0.068))    # motores y pilon
+BRONCE = ((0.110, 0.055, 0.012), (0.300, 0.170, 0.040))
+LLAMA = ((0.550, 0.020, 0.000), (0.900, 0.230, 0.000), (0.950, 0.620, 0.020))   # rojo, naranja, amarillo
+LLAMA_ESCALA = (7.0, 2.2, 7.0)          # el ruido de las llamas: estirado a lo largo de la eslora
+LLAMA_UMBRAL = (0.55, 0.62, 0.70)       # donde empieza el rojo, el naranja y el amarillo
+LLAMA_LUZ = 0.30                        # cuanto emiten las llamas
+VIDRIO = (0.105, 0.360, 0.085, 0.150)   # cada cristal del cuerpo: centro (|x|, y) y radios (x, y)
+VIDRIO_MARCO = 1.22                     # hasta donde llega el marco oscuro (en radios del cristal)
+LOMO = 0.034                            # medio ancho del lomo que separa los dos cristales
+FACETAS = 9.0                           # escala de las facetas del cristal
+PLACAS = 9.0                            # escala de las juntas de chapa
+PLACA_LINEA = 0.010
+FRANJA_CASCO = (0.050, 0.130, -0.020, 0.200)    # base: la franja de acento del cuerpo: |x| de..a, y de..a
+FRANJA_BRAZO = 0.24                     # base: medio ancho (fu) de la franja del brazo
+BLOQUE = (0.180, 0.260)                 # fuego: el bloque de acento del lomo: y de..a
+PANEL = (0.86, 0.200)                   # polar: el panel azul del cuerpo: hasta que fu y hasta que y
+PANEL_BRAZO = 0.70                      # polar: medio ancho (fu) del panel del brazo
+ROSA_CASCO = (0.105, 0.060, 0.058)      # polar: la rosa de los vientos del cuerpo: centro (|x|, y) y radio
+ROSA_BRAZO = (0.210, -0.150, 0.030)     # polar: la del brazo
+ASPAS = 12.0                            # aspas pintadas del rotor
+ROTOR_LUZ = (0.40, 0.47)                # el aro de luz del rotor (fv)
+MOTOR_LAMPARA = (-0.120, -0.040, 0.095, 0.125)  # la lampara del costado del motor: y de..a, z de..a
+
+
+def _arbol(mat):
+    N, L = mat.node_tree.nodes, mat.node_tree.links
+    N.clear()
+
+    def pon(entrada, v):
+        if isinstance(v, bpy.types.NodeSocket):
+            L.new(v, entrada)
+        else:
+            entrada.default_value = v
+
+    def mate(op, a, b=0.0, c=0.0, tope=False):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        n.use_clamp = tope
+        for entrada, v in zip(n.inputs, (a, b, c)):
+            pon(entrada, v)
+        return n.outputs[0]
+
+    def rgba(c):
+        return (c[0], c[1], c[2], 1.0)
+
+    def mezcla(f, a, b):
+        n = N.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        pon(n.inputs[0], f)
+        pon(n.inputs[6], a if isinstance(a, bpy.types.NodeSocket) else rgba(a))
+        pon(n.inputs[7], b if isinstance(b, bpy.types.NodeSocket) else rgba(b))
+        return n.outputs[2]
+
+    def ruido(vector, escala, detalle=3.0, estira=None):
+        n = N.new("ShaderNodeTexNoise")
+        if estira:
+            m = N.new("ShaderNodeVectorMath")
+            m.operation = "MULTIPLY"
+            L.new(vector, m.inputs[0])
+            m.inputs[1].default_value = estira
+            vector = m.outputs[0]
+        L.new(vector, n.inputs["Vector"])
+        n.inputs["Scale"].default_value = escala
+        n.inputs["Detail"].default_value = detalle
+        return n.outputs[0]
+
+    def rampa(v, a, b):
+        n = N.new("ShaderNodeMapRange")
+        n.interpolation_type = "SMOOTHSTEP"
+        pon(n.inputs[0], v)
+        n.inputs[1].default_value, n.inputs[2].default_value = a, b
+        return n.outputs[0]
+
+    def atributo(nombre):
+        n = N.new("ShaderNodeAttribute")
+        n.attribute_name = nombre
+        return n.outputs["Fac"]
+
+    def entre(v, a, b):
+        return mate("MULTIPLY", mate("GREATER_THAN", v, a), mate("LESS_THAN", v, b))
+
+    def y_(*fs):
+        r = fs[0]
+        for f in fs[1:]:
+            r = mate("MULTIPLY", r, f)
+        return r
+
+    def o_(*fs):
+        r = fs[0]
+        for f in fs[1:]:
+            r = mate("MAXIMUM", r, f)
+        return r
+
+    def no(f):
+        return mate("SUBTRACT", 1.0, f)
+
+    def borde_voronoi(vector, escala):
+        n = N.new("ShaderNodeTexVoronoi")
+        n.feature = "DISTANCE_TO_EDGE"
+        L.new(vector, n.inputs["Vector"])
+        n.inputs["Scale"].default_value = escala
+        return n.outputs["Distance"]
+
+    def color_voronoi(vector, escala):
+        n = N.new("ShaderNodeTexVoronoi")
+        L.new(vector, n.inputs["Vector"])
+        n.inputs["Scale"].default_value = escala
+        sep = N.new("ShaderNodeSeparateColor")
+        L.new(n.outputs["Color"], sep.inputs[0])
+        return sep.outputs[0]
+
+    u, v = atributo("fu"), atributo("fv")
+    au = mate("ABSOLUTE", u)
+    geo = N.new("ShaderNodeNewGeometry")
+    pos, normal = geo.outputs["Position"], geo.outputs["True Normal"]
+    pxyz = N.new("ShaderNodeSeparateXYZ")
+    L.new(pos, pxyz.inputs[0])
+    px, py, pz = pxyz.outputs
+    apx = mate("ABSOLUTE", px)
+    nxyz = N.new("ShaderNodeSeparateXYZ")
+    L.new(normal, nxyz.inputs[0])
+    nx, ny, nz = nxyz.outputs
+    negro = (0.0, 0.0, 0.0)
+    emite, metal, rug, altura = negro, 0.15, 0.5, 0.0
+    mugre = rampa(ruido(pos, 6.0, 3.0), 0.25, 0.80)
+    grano = ruido(pos, 70.0, 2.0)
+    arriba = mate("GREATER_THAN", nz, 0.15)
+    casco = mezcla(mate("MULTIPLY_ADD", mugre, 0.7, 0.3), D["casco"][0], D["casco"][1])
+    junta = mate("LESS_THAN", borde_voronoi(pos, PLACAS), PLACA_LINEA)
+
+    def llamas():
+        """(mascara, color) de las llamas del diseno fuego."""
+        f = ruido(pos, 1.0, 2.0, LLAMA_ESCALA)
+        color = mezcla(rampa(f, LLAMA_UMBRAL[1], LLAMA_UMBRAL[2]), mezcla(rampa(f, LLAMA_UMBRAL[0], LLAMA_UMBRAL[1]), LLAMA[0], LLAMA[1]), LLAMA[2])
+        return mate("GREATER_THAN", f, LLAMA_UMBRAL[0]), color
+
+    def rosa(cx, cy, radio):
+        """Rosa de los vientos: dos estrellas de cuatro puntas (astroides), la segunda girada 45 y menor,
+        y un aro. Reflejada a los dos lados (usa |x|)."""
+        sx, sy = mate("SUBTRACT", apx, cx), mate("SUBTRACT", py, cy)
+        a1 = mate("ADD", mate("SQRT", mate("ABSOLUTE", sx)), mate("SQRT", mate("ABSOLUTE", sy)))
+        d1 = mate("MULTIPLY", mate("ABSOLUTE", mate("ADD", sx, sy)), 0.7071)
+        d2 = mate("MULTIPLY", mate("ABSOLUTE", mate("SUBTRACT", sx, sy)), 0.7071)
+        a2 = mate("ADD", mate("SQRT", d1), mate("SQRT", d2))
+        lejos = mate("SQRT", mate("ADD", mate("MULTIPLY", sx, sx), mate("MULTIPLY", sy, sy)))
+        aro = mate("LESS_THAN", mate("ABSOLUTE", mate("SUBTRACT", lejos, radio * 0.78)), radio * 0.05)
+        return o_(mate("LESS_THAN", a1, sqrt(radio)), mate("LESS_THAN", a2, sqrt(radio * 0.5)), aro)
+
+    if mat.name == "Casco":
+        ex = mate("DIVIDE", mate("SUBTRACT", apx, VIDRIO[0]), VIDRIO[2])
+        ey = mate("DIVIDE", mate("SUBTRACT", py, VIDRIO[1]), VIDRIO[3])
+        elipse = mate("ADD", mate("MULTIPLY", ex, ex), mate("MULTIPLY", ey, ey))
+        fuera_lomo = mate("GREATER_THAN", apx, LOMO)
+        vidrio = y_(arriba, fuera_lomo, mate("LESS_THAN", elipse, 1.0))
+        marco = y_(arriba, fuera_lomo, no(vidrio), mate("LESS_THAN", elipse, VIDRIO_MARCO ** 2))
+        libre = y_(arriba, no(vidrio), no(marco))
+        base = mezcla(junta, casco, D["casco"][0])
+        if D["patron"] == "franjas":
+            franja = y_(libre, entre(apx, FRANJA_CASCO[0], FRANJA_CASCO[1]), entre(py, FRANJA_CASCO[2], FRANJA_CASCO[3]))
+            base = mezcla(franja, base, mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"]))
+        elif D["patron"] == "llamas":
+            fuego, color = llamas()
+            fuego = y_(libre, fuego)
+            bloque = y_(libre, no(fuera_lomo), entre(py, BLOQUE[0], BLOQUE[1]))
+            base = mezcla(fuego, base, color)
+            base = mezcla(bloque, base, D["acento"])
+            emite = mezcla(mate("MULTIPLY", fuego, LLAMA_LUZ), negro, color)
+        else:
+            panel = y_(libre, fuera_lomo, mate("LESS_THAN", u, PANEL[0]), mate("LESS_THAN", py, PANEL[1]))
+            dibujo = y_(panel, rosa(*ROSA_CASCO))
+            base = mezcla(panel, base, mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"]))
+            base = mezcla(dibujo, base, D["casco"][1])
+        faceta = color_voronoi(pos, FACETAS)
+        base = mezcla(vidrio, base, mezcla(faceta, D["cristal"][0], D["cristal"][1]))
+        base = mezcla(marco, base, MARCO)
+        base = mezcla(mate("LESS_THAN", nz, -0.15), base, PANZA)
+        if D["cristal"][2] > 0.0:
+            emite = mezcla(mate("MULTIPLY", vidrio, D["cristal"][2]), emite, mezcla(faceta, D["cristal"][0], D["cristal"][1]))
+        rug = mate("MULTIPLY_ADD", vidrio, -0.33, 0.48)
+        altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.08), mate("ADD", junta, marco))
+    elif mat.name == "Cristal":         # la cupula: paneles con su marco en cada arista
+        arista = mate("LESS_THAN", mate("ABSOLUTE", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY_ADD", u, 8.0, 0.5)), 0.5)), 0.10)
+        base = mezcla(arista, mezcla(color_voronoi(pos, FACETAS * 2), D["cristal"][0], D["cristal"][1]), casco)
+        if D["cristal"][2] > 0.0:
+            emite = mezcla(mate("MULTIPLY", no(arista), D["cristal"][2]), negro, D["cristal"][1])
+        rug = 0.18
+        altura = mate("MULTIPLY", arista, 0.5)
+    elif mat.name == "Metal":           # brazos, alas, aros de rotor, sensor y cupula
+        es_viga = y_(mate("LESS_THAN", au, 1.5), mate("GREATER_THAN", nz, 0.5))
+        base = mezcla(junta, casco, D["casco"][0])
+        if D["patron"] == "franjas":
+            base = mezcla(y_(es_viga, mate("LESS_THAN", au, FRANJA_BRAZO)), base, D["acento"])
+        elif D["patron"] == "llamas":
+            fuego, color = llamas()
+            fuego = y_(es_viga, fuego)
+            base = mezcla(fuego, base, color)
+            emite = mezcla(mate("MULTIPLY", fuego, LLAMA_LUZ), negro, color)
+        else:
+            panel = y_(es_viga, mate("LESS_THAN", au, PANEL_BRAZO))
+            base = mezcla(panel, base, D["acento"])
+            base = mezcla(y_(panel, rosa(*ROSA_BRAZO)), base, D["casco"][1])
+        altura = mate("SUBTRACT", mate("MULTIPLY", grano, 0.10), junta)
+    elif mat.name == "Oscuro":
+        base = mezcla(mugre, MAQUINA[0], MAQUINA[1])
+        metal, rug = 0.3, 0.5
+    elif mat.name == "Color":           # gondolas
+        base = mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"])
+        altura = mate("MULTIPLY", grano, 0.10)
+    elif mat.name == "Motor":
+        tapa = mate("LESS_THAN", py, MOTOR_TAPA)
+        costilla = mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", py, 45.0)), 0.5)
+        maquina = mezcla(costilla, MAQUINA[0], MAQUINA[1])
+        popa = mate("LESS_THAN", ny, -0.7)
+        rejilla = y_(popa, mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", pz, 55.0)), 0.45), mate("LESS_THAN", au, 0.72))
+        lampara = y_(no(tapa), mate("GREATER_THAN", mate("ABSOLUTE", nx), 0.7),
+                     entre(py, MOTOR_LAMPARA[0], MOTOR_LAMPARA[1]), entre(pz, MOTOR_LAMPARA[2], MOTOR_LAMPARA[3]))
+        base = mezcla(tapa, maquina, mezcla(mugre, [c * 0.6 for c in D["acento"]], D["acento"]))
+        base = mezcla(rejilla, base, MAQUINA[0])
+        if D["rotor"] > 0.0:
+            base = mezcla(lampara, base, [c * 0.06 for c in D["luz"]])
+            emite = mezcla(lampara, negro, D["luz"])
+        metal = mate("MULTIPLY_ADD", tapa, -0.2, 0.3)
+        altura = mate("SUBTRACT", mate("MULTIPLY", y_(no(tapa), costilla), 0.6), rejilla)
+    elif mat.name == "Rotor":
+        aspa = mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", u, ASPAS)), 0.5)
+        aro = entre(v, ROTOR_LUZ[0], ROTOR_LUZ[1])
+        base = mezcla(aspa, MAQUINA[0], MAQUINA[1])
+        if D["rotor"] > 0.0:
+            base = mezcla(aro, base, [c * 0.06 for c in D["luz"]])
+            emite = mezcla(mate("MULTIPLY", aro, D["rotor"]), negro, D["luz"])
+        metal, rug = 0.3, 0.45
+        altura = mate("MULTIPLY", aspa, 0.6)
+    elif mat.name == "Luz":             # la lente del sensor de proa
+        base = [c * 0.06 for c in D["luz"]]
+        emite = D["luz"]
+        rug = 0.25
+    else:   # Bronce: los tubos entre motores
+        base = mezcla(mugre, BRONCE[0], BRONCE[1])
+        metal, rug = 0.3, 0.4
+
+    mr = N.new("ShaderNodeCombineColor")
+    mr.inputs[0].default_value = 1.0
+    pon(mr.inputs[1], rug)
+    pon(mr.inputs[2], metal)
+    relieve = N.new("ShaderNodeBump")
+    relieve.inputs["Strength"].default_value = 1.0
+    relieve.inputs["Distance"].default_value = RELIEVE
+    pon(relieve.inputs["Height"], altura)
+    bsdf = N.new("ShaderNodeBsdfPrincipled")
+    L.new(relieve.outputs[0], bsdf.inputs["Normal"])
+    emision = N.new("ShaderNodeEmission")
+    salida = N.new("ShaderNodeOutputMaterial")
+    imagen = N.new("ShaderNodeTexImage")
+    N.active = imagen
+    return {"base_color": base, "metallic_roughness": mr.outputs[0], "emissive": emite,
+            "_emision": emision, "_bsdf": bsdf, "_salida": salida, "_imagen": imagen,
+            "_links": L, "_rgba": rgba}
+
+
+def texturizar(ob, salida):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = TEX_MUESTRAS
+    sc.cycles.use_denoising = False
+    for o in bpy.data.objects:
+        o.select_set(o is ob)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=radians(66.0), island_margin=0.0)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", margin=TEX_ISLA, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    arboles = [_arbol(m) for m in ob.data.materials]
+    imagenes = {}
+    for pase, tipo, espacio, relleno in (
+            ("base_color", "EMIT", "sRGB", (0.03, 0.05, 0.03, 1.0)),
+            ("metallic_roughness", "EMIT", "Non-Color", (1.0, 0.4, 0.0, 1.0)),
+            ("emissive", "EMIT", "sRGB", (0.0, 0.0, 0.0, 1.0)),
+            ("normal", "NORMAL", "Non-Color", (0.5, 0.5, 1.0, 1.0))):
+        img = bpy.data.images.new(pase, TEX_LADO, TEX_LADO, alpha=False)
+        img.generated_color = relleno
+        img.colorspace_settings.name = espacio
+        imagenes[pase] = img
+        for a in arboles:
+            L = a["_links"]
+            a["_imagen"].image = img
+            if tipo == "NORMAL":
+                L.new(a["_bsdf"].outputs[0], a["_salida"].inputs[0])
+                continue
+            entrada = a["_emision"].inputs[0]
+            for viejo in list(entrada.links):
+                L.remove(viejo)
+            if isinstance(a[pase], bpy.types.NodeSocket):
+                L.new(a[pase], entrada)
+            else:
+                entrada.default_value = a["_rgba"](a[pase])
+            L.new(a["_emision"].outputs[0], a["_salida"].inputs[0])
+        if tipo == "NORMAL":
+            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=TEX_MARGEN, use_clear=False)
+        else:
+            bpy.ops.object.bake(type="EMIT", margin=TEX_MARGEN, use_clear=False)
+        # el exportador glTF nombra la imagen por su ARCHIVO y Godot la extrae como <glb>_<archivo>
+        img.filepath_raw = os.path.join(salida, "texturas", "%s.png" % pase)
+        img.file_format = "PNG"
+        os.makedirs(os.path.dirname(img.filepath_raw), exist_ok=True)
+        img.save()
+        print("horneado", pase)
+
+    final = bpy.data.materials.new("Manta")
+    final.use_nodes = True
+    N, L = final.node_tree.nodes, final.node_tree.links
+    bsdf = N["Principled BSDF"]
+
+    def mapa(pase):
+        n = N.new("ShaderNodeTexImage")
+        n.image = imagenes[pase]
+        return n
+
+    L.new(mapa("base_color").outputs[0], bsdf.inputs["Base Color"])
+    separar = N.new("ShaderNodeSeparateColor")
+    L.new(mapa("metallic_roughness").outputs[0], separar.inputs[0])
+    L.new(separar.outputs[1], bsdf.inputs["Roughness"])
+    L.new(separar.outputs[2], bsdf.inputs["Metallic"])
+    normal = N.new("ShaderNodeNormalMap")
+    L.new(mapa("normal").outputs[0], normal.inputs["Color"])
+    L.new(normal.outputs[0], bsdf.inputs["Normal"])
+    L.new(mapa("emissive").outputs[0], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = 1.0
+    for p in ob.data.polygons:
+        p.material_index = 0
+    ob.data.materials.clear()
+    ob.data.materials.append(final)
+
+
+# ----------------------------------------------------------------- renders
+def camara(nombre, pos, adelante, arriba, orto=None, lente=50.0):
+    cam = bpy.data.cameras.new(nombre)
+    if orto:
+        cam.type = "ORTHO"
+        cam.ortho_scale = orto
+    else:
+        cam.lens = lente
+    ob = bpy.data.objects.new(nombre, cam)
+    f = Vector(adelante).normalized()
+    r = f.cross(Vector(arriba)).normalized()
+    u = r.cross(f)
+    m = Matrix((r, u, -f)).transposed().to_4x4()
+    m.translation = Vector(pos)
+    ob.matrix_world = m
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def renderizar(carpeta):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"          # EEVEE se cae en --background sin GPU a mano
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 24
+    sc.cycles.use_denoising = False
+    sc.view_settings.view_transform = "Standard"
+    w = bpy.data.worlds.new("Mundo")
+    w.use_nodes = True
+    bg = w.node_tree.nodes["Background"]
+    bg.inputs[0].default_value = (0.80, 0.79, 0.77, 1.0)
+    bg.inputs[1].default_value = 0.6
+    sc.world = w
+    for nombre, rot, fuerza in (("Sol", (50, 0, 150), 2.2), ("Relleno", (60, 0, -40), 0.6)):
+        luz = bpy.data.lights.new(nombre, "SUN")
+        luz.energy = fuerza
+        o = bpy.data.objects.new(nombre, luz)
+        o.rotation_euler = [radians(g) for g in rot]
+        sc.collection.objects.link(o)
+    os.makedirs(carpeta, exist_ok=True)
+    c = Vector((0, 0, 0))
+    p34 = Vector((1.45, 2.15, 1.95))
+    for nombre, cam, (rx, ry) in (
+            ("tres-cuartos", camara("C34", p34, c - p34, (0, 0, 1), lente=50.0), (1200, 900)),
+            ("superior", camara("CSup", (0, 0, 5), (0, 0, -1), (0, 1, 0), orto=1.6), (800, 800)),
+            ("inferior", camara("CInf", (0, 0, -5), (0, 0, 1), (0, 1, 0), orto=1.6), (800, 800)),
+            ("lateral", camara("CLat", (5, 0, 0), (-1, 0, 0), (0, 0, 1), orto=1.6), (1000, 600)),
+            ("frontal", camara("CFro", (0, 5, 0), (0, -1, 0), (0, 0, 1), orto=1.6), (1000, 600))):
+        sc.camera = cam
+        sc.render.resolution_x, sc.render.resolution_y = rx, ry
+        sc.render.filepath = os.path.join(carpeta, nombre + ".png")
+        bpy.ops.render.render(write_still=True)
+
+
+# ----------------------------------------------------------------- principal
+def main():
+    # relativa = sitio fantasma en Blender. Cada diseno, en su carpeta
+    salida = os.path.join(os.path.abspath(sys.argv[sys.argv.index("--") + 1]), DISENO)
+    os.makedirs(salida, exist_ok=True)
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    ob = construir()
+    me = ob.data
+    tris = sum(len(p.vertices) - 2 for p in me.polygons)
+    caja = [max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices) for i in range(3)]
+    reporte = "diseno     %s\ntriangulos %d\ncaja       X %.3f  Y %.3f  Z %.3f\n" % (DISENO, tris, *caja)
+    if not SIN_TEXTURA:
+        texturizar(ob, salida)
+        for nombre in ("fu", "fv"):     # si salen como COLOR_0, Godot tine el albedo con ellos
+            me.attributes.remove(me.attributes[nombre])
+        # el pivote va al centro de la caja (el giro del cliente es sobre el origen); se mueve
+        # DESPUES de hornear, y los marcadores con el
+        centro = Vector([(max(v.co[i] for v in me.vertices) + min(v.co[i] for v in me.vertices)) / 2
+                         for i in range(3)])
+        for v in me.vertices:
+            v.co -= centro
+        marcas = []
+        for nombre, p, ancho in marcadores():
+            m = bpy.data.objects.new(nombre, None)
+            m.location = Vector(p) - centro
+            m.scale = (ancho, ancho, ancho)     # el cliente lee el ancho de la boca de la escala del nodo
+            bpy.context.scene.collection.objects.link(m)
+            marcas.append(m)
+        for o in bpy.data.objects:
+            o.select_set(o is ob or o in marcas)
+        nombre = "manta-04-juego.glb" if DISENO == "base" else "manta-04-%s-juego.glb" % DISENO
+        bpy.ops.export_scene.gltf(filepath=os.path.join(salida, nombre),
+                                  use_selection=True, export_apply=True,
+                                  export_image_format="JPEG", export_image_quality=92)
+        for m in marcas:
+            bpy.data.objects.remove(m)
+    print(reporte)
+    with open(os.path.join(salida, "reporte.txt"), "w") as f:
+        f.write(reporte)
+    renderizar(os.path.join(salida, "renders-forma" if SIN_TEXTURA else "renders"))
+
+
+main()

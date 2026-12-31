@@ -1,0 +1,3 @@
+diseno     fuego
+triangulos 2236
+caja       X 0.877  Y 1.232  Z 0.253
