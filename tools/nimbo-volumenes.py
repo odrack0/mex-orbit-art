@@ -44,6 +44,11 @@ POPA_COLLAR = [(0.160, -0.020), (0.160, 0.040), (0.146, 0.050)]
 POPA_ARO = [(0.140, 0.040), (0.140, 0.125), (0.122, 0.125)]
 POPA_DENTRO = [(0.122, 0.125), (0.085, 0.045), (0.030, 0.035), (0.004, 0.060)]
 TORNO_LADOS = 20
+# la turbina: alabes dentro del propulsor
+ALABES = 10
+ALABE = (0.032, 0.112, 0.086)       # radio de dentro, radio de fuera y a que fondo van (avance desde POPA)
+ALABE_CUERDA = (0.022, 0.004)       # media cuerda y medio grueso
+ALABE_GIRO = 35.0                   # cuanto se tuerce el alabe respecto al plano del disco, en grados
 # las aletas: raiz y punta, cada una (x, y de delante, y de detras, z de arriba, z de abajo)
 ALETA = ((0.262, -0.090, -0.350, -0.105, -0.150), (0.368, -0.375, -0.455, -0.128, -0.146))
 # marcadores para el cliente
@@ -51,7 +56,7 @@ TOBERA_Y = POPA[0] - 0.125  # el filo de salida
 TOBERA_ANCHO = 0.244
 CANON = (0.150, 0.400, -0.070)
 
-M_CASCO, M_CRISTAL, M_ACERO, M_OSCURO, M_TOBERA = range(5)
+M_CASCO, M_CRISTAL, M_ACERO, M_OSCURO, M_TOBERA, M_ALABE = range(6)
 
 
 # ----------------------------------------------------------------- primitivas
@@ -71,8 +76,9 @@ def potencia(v, e):
     return (1 if v >= 0 else -1) * abs(v) ** e
 
 
-def loft(bm, C, mat, anillos):
-    """anillos: listas de (punto, fu, fv) con el mismo numero de esquinas. Cierra los dos extremos."""
+def loft(bm, C, mat, anillos, tapas=(True, True)):
+    """anillos: listas de (punto, fu, fv) con el mismo numero de esquinas. tapas = si cierra el primer
+    extremo y el ultimo (la boca del propulsor va abierta: con tapa era un disco plano que tapaba la turbina)."""
     filas = []
     for anillo in anillos:
         fila = []
@@ -86,16 +92,18 @@ def loft(bm, C, mat, anillos):
         for i in range(n):
             i2 = (i + 1) % n
             bm.faces.new((filas[j][i], filas[j][i2], filas[j + 1][i2], filas[j + 1][i])).material_index = mat
-    bm.faces.new(filas[0][::-1]).material_index = mat
-    bm.faces.new(filas[-1]).material_index = mat
+    if tapas[0]:
+        bm.faces.new(filas[0][::-1]).material_index = mat
+    if tapas[1]:
+        bm.faces.new(filas[-1]).material_index = mat
 
 
-def torno(bm, C, mat, centro, sentido, perfil, lados):
+def torno(bm, C, mat, centro, sentido, perfil, lados, tapas=(True, True)):
     """perfil (radio, avance) girado alrededor del eje Y; sentido = +1 hacia proa, -1 hacia popa.
     fu = vuelta (0..1), fv = avance por el perfil (0..1)."""
     n = len(perfil) - 1
     loft(bm, C, mat, [[(Vector((r * cos(2 * pi * i / lados), centro[0] + sentido * d, centro[1] + r * sin(2 * pi * i / lados))),
-                        i / lados, j / n) for i in range(lados)] for j, (r, d) in enumerate(perfil)])
+                        i / lados, j / n) for i in range(lados)] for j, (r, d) in enumerate(perfil)], tapas)
 
 
 def construir():
@@ -134,8 +142,17 @@ def construir():
     torno(bm, C, M_OSCURO, PROA, 1, PROA_ARO, TORNO_LADOS)
     torno(bm, C, M_ACERO, PROA, 1, PROA_CONO, TORNO_LADOS)
     torno(bm, C, M_OSCURO, POPA, -1, POPA_COLLAR, TORNO_LADOS)
-    torno(bm, C, M_ACERO, POPA, -1, POPA_ARO, TORNO_LADOS)
-    torno(bm, C, M_TOBERA, POPA, -1, POPA_DENTRO, TORNO_LADOS)
+    torno(bm, C, M_ACERO, POPA, -1, POPA_ARO, TORNO_LADOS, (True, False))
+    torno(bm, C, M_TOBERA, POPA, -1, POPA_DENTRO, TORNO_LADOS, (False, True))
+    g = radians(ALABE_GIRO)
+    for k in range(ALABES):
+        a = 2 * pi * k / ALABES
+        radial, tangente, eje = Vector((cos(a), 0.0, sin(a))), Vector((-sin(a), 0.0, cos(a))), Vector((0.0, -1.0, 0.0))
+        cuerda = (cos(g) * tangente + sin(g) * eje) * ALABE_CUERDA[0]
+        grueso = (-sin(g) * tangente + cos(g) * eje) * ALABE_CUERDA[1]
+        centro = Vector((0.0, POPA[0] - ALABE[2], POPA[1]))
+        loft(bm, C, M_ALABE, [[(centro + radial * r + sc * cuerda + sg * grueso, 0.0, 0.0)
+                               for sc, sg in ((1, 1), (-1, 1), (-1, -1), (1, -1))] for r in ALABE[:2]])
     for lado in (1, -1):
         loft(bm, C, M_OSCURO, [[(Vector((lado * x, ya, za)), u, 0.0), (Vector((lado * x, yb, za)), u, 1.0),
                                 (Vector((lado * x, yb, zb)), u, 1.0), (Vector((lado * x, ya, zb)), u, 0.0)]
@@ -150,7 +167,8 @@ def construir():
                                          ("Cristal", (0.02, 0.02, 0.025), 0.0, 0.12),
                                          ("Acero", (0.45, 0.47, 0.50), 0.7, 0.35),
                                          ("Oscuro", (0.05, 0.05, 0.055), 0.4, 0.50),
-                                         ("Tobera", (0.03, 0.03, 0.03), 0.5, 0.50)):
+                                         ("Tobera", (0.03, 0.03, 0.03), 0.5, 0.50),
+                                         ("Alabe", (0.02, 0.02, 0.02), 0.3, 0.50)):
         m = bpy.data.materials.new(nombre)
         m.use_nodes = True
         b = m.node_tree.nodes["Principled BSDF"]
@@ -192,7 +210,10 @@ AMBAR = (1.000, 0.200, 0.000)           # lo que emite (con mas verde, en el jue
 PANZA_HASTA = 0.27          # hasta que altura (fu) llega la panza negra
 COSTILLAS = 30.0            # costillas de la panza por unidad de eslora
 ALU_RAMPA = (0.38, 0.93)    # de donde a donde (fv) baja la linea del aluminio hacia la proa
-ALU_LINEA = (1.06, 0.22)    # altura (fu) de esa linea a popa y en la proa (mas de 1 = a popa no hay aluminio)
+ALU_LINEA = (1.06, 0.60)    # altura (fu) de esa linea a popa y en la proa (mas de 1 = a popa no hay aluminio)
+BRAZO = (0.80, 0.045, 0.170, 0.14)   # los brazos de la mascara de proa: desde donde (fv), medio ancho abajo (|x|), cuanto abre con la altura, y desde que altura (fu)
+REJILLA = (0.60, 0.685, 0.05, 0.17, 36.0)   # rendijas del aluminio: fv de..a, cuanto por encima de la linea (fu) de..a, y cuantas por unidad de fv
+REJILLA_NERVIO = (0.090, 0.170, 70.0, 0.014)    # rendijas del nervio de la cupula: y de..a, cuantas por unidad, medio ancho
 JUNTA = 0.012               # medio grosor de la junta entre aluminio y rojo (en fu)
 PANEL = (0.30, 0.006)       # la junta vertical del panel rojo: donde (fv) y medio grosor
 LUZ_COSTADO = (0.035, 0.085, 0.56, 0.74)    # la tira ambar bajo el aluminio: de donde a donde bajo la linea (fu) y a lo largo (fv)
@@ -292,15 +313,19 @@ def _arbol(mat):
     if mat.name == "Casco":
         linea = mate("MULTIPLY_ADD", rampa(v, ALU_RAMPA[0], ALU_RAMPA[1]), ALU_LINEA[1] - ALU_LINEA[0], ALU_LINEA[0])
         bajo = mate("SUBTRACT", linea, u)                   # cuanto queda por debajo de la linea del aluminio
-        alu = mate("LESS_THAN", bajo, 0.0)
+        brazo = y_(mate("GREATER_THAN", v, BRAZO[0]), mate("GREATER_THAN", u, BRAZO[3]),
+                   mate("LESS_THAN", apx, mate("MULTIPLY_ADD", u, BRAZO[2], BRAZO[1])))
+        alu = o_(mate("LESS_THAN", bajo, 0.0), brazo)
         panza = y_(no(alu), mate("LESS_THAN", u, PANZA_HASTA))
         rojo = y_(no(alu), no(panza))
         costilla = mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", py, COSTILLAS)), 0.5)
-        junta = o_(y_(no(panza), cerca(bajo, 0.0, JUNTA)), y_(rojo, cerca(v, PANEL[0], PANEL[1])),
+        junta = o_(y_(no(panza), no(brazo), cerca(bajo, 0.0, JUNTA)), y_(rojo, cerca(v, PANEL[0], PANEL[1])),
                    y_(rojo, cerca(u, PANZA_HASTA, JUNTA)))
         rendija = y_(rojo, entre(v, BRANQUIAS[0], BRANQUIAS[1]), entre(u, BRANQUIAS[2], BRANQUIAS[3]),
                      mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", u, BRANQUIAS[4])), 0.5))
-        luz = y_(entre(bajo, LUZ_COSTADO[0], LUZ_COSTADO[1]), entre(v, LUZ_COSTADO[2], LUZ_COSTADO[3]))
+        rendija = o_(rendija, y_(alu, entre(v, REJILLA[0], REJILLA[1]), entre(bajo, -REJILLA[3], -REJILLA[2]),
+                                 mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", v, REJILLA[4])), 0.5)))
+        luz = y_(no(alu), entre(bajo, LUZ_COSTADO[0], LUZ_COSTADO[1]), entre(v, LUZ_COSTADO[2], LUZ_COSTADO[3]))
         cepillado = ruido(pos, 160.0, 1.0)
         base = mezcla(mate("MULTIPLY_ADD", mugre, 0.6, 0.4), ROJO_SOMBRA, ROJO)
         base = mezcla(alu, base, mezcla(mate("MULTIPLY_ADD", cepillado, 0.6, 0.4), ALUMINIO_SOMBRA, ALUMINIO))
@@ -316,6 +341,8 @@ def _arbol(mat):
         nervio = mate("LESS_THAN", apx, NERVIO)
         aro = cerca(mate("MULTIPLY_ADD", pz, ARO[1], py), ARO[0] + ARO[1] * 0.05, ARO[2])
         marco = o_(nervio, aro)
+        rejilla = y_(entre(py, REJILLA_NERVIO[0], REJILLA_NERVIO[1]), mate("LESS_THAN", apx, REJILLA_NERVIO[3]),
+                     mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", py, REJILLA_NERVIO[2])), 0.5))
         asiento = y_(cerca(py, ASIENTO_CAJA[0], ASIENTO_CAJA[1]), entre(pz, ASIENTO_CAJA[2], ASIENTO_CAJA[3]),
                      mate("GREATER_THAN", apx, ASIENTO_CAJA[4]))
         luz = y_(cerca(py, LUZ_CABINA[0], LUZ_CABINA[1]), entre(pz, LUZ_CABINA[2], LUZ_CABINA[3]))
@@ -323,6 +350,7 @@ def _arbol(mat):
         base = mezcla(mate("MULTIPLY", brillo, 0.8), CRISTAL, CRISTAL_BRILLO)
         base = mezcla(asiento, base, ASIENTO)
         base = mezcla(marco, base, MARCO)
+        base = mezcla(rejilla, base, CRISTAL)
         base = mezcla(y_(luz, no(marco)), base, (0.060, 0.016, 0.000))
         emite = mezcla(mate("MULTIPLY", y_(luz, no(marco)), 0.8), negro, AMBAR)
         rug = mate("MULTIPLY_ADD", marco, 0.40, 0.12)
@@ -340,6 +368,9 @@ def _arbol(mat):
         emite = mezcla(luz, negro, AMBAR)
         metal, rug = 0.4, 0.5
         altura = mate("MULTIPLY", grano, 0.15)
+    elif mat.name == "Alabe":       # la turbina: casi negra, a contraluz del resplandor del fondo
+        base = OSCURO_SOMBRA
+        metal, rug = 0.3, 0.5
     else:   # Tobera: el interior del propulsor, oscuro, con resplandor hacia el fondo (fv = 0 boca, 1 fondo)
         base = (0.030, 0.009, 0.000)
         emite = mezcla(mate("MULTIPLY_ADD", rampa(v, 0.0, 1.0), TOBERA_LUZ[1] - TOBERA_LUZ[0], TOBERA_LUZ[0]), negro, AMBAR)

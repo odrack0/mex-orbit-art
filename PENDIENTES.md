@@ -152,16 +152,14 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Nimbo-03 (nave)
 
-- [ ] **Dictamen del parecido.** 1.ª versión. Falta que el usuario la vea.
+- [ ] **Dictamen del parecido.** 2.ª pasada (máscara de proa, rejillas, turbina). Falta que el usuario la vea.
 - [ ] **Pilotarla.** Alta en dev hecha (migración `2026.12.31.7`) y activa en las cuentas de dev; falta que
   el usuario la vuele. Sus números son los de la Phoenix: falta decidir su sitio frente a ella.
-- [ ] **Aluminio.** En el juego aún tira algo a rosa en los hombros.
 - [ ] **El cristal es opaco.** Asiento, luces de cabina y reflejo van pintados sobre la cúpula; no hay
   interior ni transparencia.
-- [ ] **Proa.** En el concepto el aluminio forma una máscara con dos brazos hacia el cono; aquí es una
-  banda lisa. Faltan las rejillas del aluminio y de la cúpula.
-- [ ] **Propulsor.** El interior es un resplandor pintado; no hay turbina modelada.
-- [ ] **Norma low-poly.** 20 aristas no-manifold y 30,8 % de triángulos nunca visibles (norma: 0 y 5 %).
+- [ ] **Proa.** Los brazos de la máscara quedan casi tapados por el aro del cono; en el concepto se ven.
+- [ ] **Turbina.** Modelada, pero solo vista en Blender: falta verla en el juego desde popa, con la llama.
+- [ ] **Norma low-poly.** 27,7 % de triángulos nunca visibles (norma: 5 %); las aristas no-manifold se fueron al abrir la boca del propulsor.
 - [ ] **Tamaño.** 141 px, copiado de la Phoenix.
 
 ### Tábano-07

@@ -2100,3 +2100,26 @@ Calibrado con esas capturas:
 - **Interior del propulsor.** Los álabes pintados (`fract` sobre la vuelta) salían como un dibujo de
   laberinto en el juego. Ahora es oscuro con resplandor ámbar que crece hacia el fondo (`TOBERA_LUZ`: cuánto
   emite en la boca y en el fondo).
+
+### 2.ª pasada de la Nimbo (31-dic-2026): máscara de proa, rejillas y turbina
+
+Pedida por el usuario; los números no se tocan.
+
+- **Máscara de aluminio.** En la proa el aluminio ya no baja hasta la panza: la línea se queda a media
+  altura (`ALU_LINEA` proa 0,60) y por debajo asoman dos **mejillas rojas**; el aluminio baja solo por el
+  centro, hacia el cono (`BRAZO`: desde qué eslora, medio ancho abajo, cuánto abre con la altura y desde qué
+  altura).
+- **Rejillas** pintadas: tres rendijas en el aluminio del costado (`REJILLA`) y las del nervio de la cúpula
+  (`REJILLA_NERVIO`). Se suman a las del panel rojo (`BRANQUIAS`).
+- **Turbina modelada.** `ALABES` álabes dentro del propulsor (`ALABE`: radio de dentro, de fuera y fondo;
+  `ALABE_CUERDA`: media cuerda y medio grueso; `ALABE_GIRO`), material propio casi negro: se leen a
+  contraluz del resplandor del fondo.
+- **La boca del propulsor estaba tapada.** `loft()` cierra los dos extremos, y el aro y el interior del
+  propulsor acababan en la boca: había un disco plano justo ahí. Era el «dibujo de laberinto» de la primera
+  versión y tapaba la turbina. `loft()` y `torno()` llevan ahora `tapas=(primera, última)` y esos dos van
+  abiertos. Se vio con un render desde popa (`renders/popa.png`): ninguna de las cinco vistas del script
+  mira al propulsor por detrás.
+
+Medido: **1 816 tris**, **APTO**, marcadores en su sitio. Norma low-poly: **1 error**, triángulos nunca visibles 27,7 % (las 20 aristas no-manifold eran las dos tapas de la boca y ya no están). En el juego (capturas `renders/juego-cerca.png` y
+`juego-vuelo.png`, cuenta del autotest, autotest completo OK antes de abrir la boca): aluminio plateado,
+mejillas, rejillas y luces se leen. **La turbina solo se ha visto en Blender**, no en el juego.
