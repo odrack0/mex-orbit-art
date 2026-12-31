@@ -1945,6 +1945,6 @@ salía rosado por la luz ambiente cálida → `MARFIL` (0,45, 0,56, 0,59), con m
   desde arriba y desde atrás.
 
 Medido: 2 188 tris, caja 1,23 × 2,02 × 0,39, una malla, `validar-modelo.py` **APTO**. En el cliente:
-`assets/npcs/egida.glb` + `data/npcs/egida.json`, en el bestiario (MOVIMIENTO 0,022). **Sin alta en
-`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+`assets/npcs/egida.glb` + `data/npcs/egida.json`, en el bestiario (MOVIMIENTO 0,022). **En `npc_catalog` desde la
+migración 2026.12.31.4** (3 en el 1-1 de dev, 4600/5600, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 **13,4 %** (lo de abajo del casco y lo que tapan las placas).

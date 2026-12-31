@@ -133,7 +133,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Bisagras gruesas y simples.** Son un cilindro con banda de oro; faltan los discos concéntricos.
 - [ ] **Malla enterrada.** 12,8 % de triángulos nunca visibles (norma: 5 %).
 - [ ] **Sin animación.** Los brazos tienen bisagra pero no se mueven; solo respira la luz.
-- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+- [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.31.4`, 3 en el 1-1); falta confirmarlo en el juego.
 
 ### Tábano-07
 
@@ -142,8 +142,8 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Los cuatro
 
-- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal, Tríada, Anémona, Prisma y Geoda son
-  provisionales, puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75 / 80 s con el
+- [ ] **Afinar los números.** Los stats de Tábano, Erizo, Falce, Bastión, Tenaza, Abisal, Tríada, Anémona, Prisma, Geoda y Égida son
+  provisionales, puestos por escalera de tiempo en matarlos (35 / 40 / 45 / 50 / 55 / 60 / 65 / 70 / 75 / 80 / 85 s con el
   ION-1). Falta ajustarlos jugando.
 - [ ] **Un Abisal mató a TestBot en el autotest.** La primera corrida tras el alta (30-dic) acabó en
   `AUTOTEST TIMEOUT en fase 2` con «Tu nave fue destruida por Abisal-12» en el chat; la repetición pasó con 0
