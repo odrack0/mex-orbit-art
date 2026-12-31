@@ -111,6 +111,19 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Justo sobre el mínimo de triángulos.** 2 128 contra 2 000–4 000: hay margen de sobra para más detalle.
 - [ ] **Verlo vivo en el 1-1.** Dado de alta en dev (migración `2026.12.31.2`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Geoda-16
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **La roca no es blanca.** Se azuló para que la luz ambiente cálida del juego no la tiña de naranja; aun
+  así quedan caras salmón en la sombra de las placas. El concepto la tiene blanca con grano.
+- [ ] **Las placas son hojas lisas.** En el concepto son roca rota, gruesa y con astillas; aquí son medias
+  lunas de sección en rombo. Hay margen: 2 378 triángulos contra 2 000–4 000.
+- [ ] **La cavidad se ve poco honda** y sus cristales pequeños casi no se distinguen a 200 px.
+- [ ] **Malla enterrada.** 25,4 % de triángulos nunca visibles (norma: 5 %).
+- [ ] **Sin estado de furia.** El concepto trae una variante roja; no hay nada en el cliente que la use.
+- [ ] **Sin animación.** Solo respira la luz del núcleo, la cavidad y la base de las agujas.
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda

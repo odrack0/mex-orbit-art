@@ -1821,3 +1821,53 @@ Medido (2.ª versión): 2 128 tris, caja 2,05 × 2,00 × 1,13, una malla, `valid
 cliente: `assets/npcs/prisma.glb` + `data/npcs/prisma.json`, en el bestiario (MOVIMIENTO 0,021). En
 `npc_catalog` desde la migración `2026.12.31.2` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
 **17,1 %** (era 33,6 %): las agujas se siguen cruzando cerca del centro.
+
+## NPC mineral por código: la Geoda-16 (31-dic-2026)
+
+Bicho mineral: una **cáscara de roca** abierta por arriba que deja ver una **cavidad** azul con un **núcleo**
+de luz; alrededor de la boca, **placas de roca** blanca en remolino; por fuera, una corona de **agujas de
+cristal**, con dos grandes a proa y a popa. Láminas en `source/3d-models/procedural/geoda-16/concepto/`. Es un
+NPC.
+
+```bash
+blender --background --factory-startup --python tools/geoda-volumenes.py -- source/3d-models/procedural/geoda-16
+SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
+```
+
+Ejes: alto en Z. **La boca mira arriba (+Z)**: la vista «frontal» de la lámina es la vista de la cámara del
+juego; si la boca mirase al frente, desde arriba solo se vería una bola de roca. Las dos agujas grandes van en
+±Y; unidad = del eje a su punta. Primitivas: `cuerpo()` (anillos horizontales: cáscara, cavidad, núcleo; con
+ruido en el radio para la roca), `cristal()` (aguja facetada sin tapa en la base, como en el Prisma) y
+`placa()` (hoja de roca en espiral, sección en rombo, borde mellado). Sombreado plano. Semilla fija
+(`SEMILLA`). `orientar_cerradas()` da la vuelta a las piezas cerradas que queden con el volumen negativo (hoy
+ninguna: es una guarda).
+
+Diales de forma: `SEMILLA`, `CASCARA` / `CAVIDAD` (perfiles z–radio; comparten el borde) / `LADOS` /
+`CASCARA_RUIDO`, `NUCLEO_POS` / `NUCLEO_RADIO` / `NUCLEO_LADOS`, `DIENTES` / `DIENTE` / `DIENTE_SUBE`
+(cristales de la pared de la cavidad), `PRINCIPALES` (acimut, largo, ancho de cada aguja principal) /
+`PRINCIPAL_LADOS`, `RELLENO` / `RELLENO_ELEVA` / `RELLENO_LARGO` / `RELLENO_ANCHO` / `RELLENO_LADOS`, `HOMBRO`
+/ `BISEL` / `PLANO` / `ARRANQUE` / `RAIZ`, `PLACAS` / `PLACA` (acimut de la primera, cuánto gira, radio al
+nacer y al acabar, altura al nacer y al acabar) / `PLACA_ANCHO` / `PLACA_GRUESO` / `PLACA_TRAMOS` /
+`PLACA_DIENTE` y `TROZO` / `TROZO_ANCHO` / `TROZO_TRAMOS` (los trozos pequeños entre placas).
+
+Diales de pintura: `FACETA` / `FACETA_RANGO`, `ROCA_SOMBRA` / `ROCA` / `ROCA_CLARA` / `ROCA_GRANO` /
+`ROCA_RUGOSO` / `CASCARA_TONO`, `HONDO` / `AZUL` / `HIELO` / `PUNTA_CLARA` / `TONO_PESO` / `FISURA*` /
+`CRISTAL_*` (el cristal, como en el Prisma), `CAVIDAD_HONDO` / `CAVIDAD_COLOR` / `CAVIDAD_LUZ` /
+`CAVIDAD_LUZ_FUERZA` / `CAVIDAD_CERCA` / `CAVIDAD_ALCANCE` (la cavidad emite, más junto al núcleo) y
+`NUCLEO_LUZ`.
+
+Afinado de forma: con las placas naciendo a radio 0,64 y 0,13 de medio ancho tapaban casi todas las agujas;
+quedaron en 0,52 y 0,105 / 0,08, y las agujas se alargaron (diagonales 0,90, relleno 0,62–0,86).
+
+**La roca blanca sale naranja en la sombra.** La luz ambiente del juego es cálida a propósito
+(`lighting.json`: `ambient_color` ff855c a 0,55) y la luz principal es cian: una cara blanca que no mira a la
+luz principal se tiñe de salmón. Con la roca a (0,78, 0,82, 0,90) las caras en sombra de las placas salían
+naranja vivo; se bajó el rojo en dos pasos hasta `ROCA_CLARA` (0,32, 0,57, 0,92) y quedó en un 2,4 % de
+píxeles anaranjados y apagados (medido sobre el recorte del retrato). No es un fallo de normales: se comprobó
+(`orientar_cerradas` no dio la vuelta a ninguna pieza y la textura no tiene un solo píxel con más rojo que
+verde). Vale para cualquier albedo claro y neutro.
+
+Medido: 2 378 tris, caja 1,84 × 2,00 × 0,84, una malla, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/geoda.glb` + `data/npcs/geoda.json`, en el bestiario (MOVIMIENTO 0,035). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+**25,4 %** (la mitad de abajo de la cáscara, las agujas que apuntan abajo y las bases bajo las placas).
