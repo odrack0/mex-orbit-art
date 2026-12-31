@@ -50,13 +50,15 @@ ACOPLE_LADOS = 10
 MARCO_FUERA = [(0.520, 0.075), (0.790, 0.185), (0.840, 0.150)]
 MARCO_DENTRO = [(0.605, 0.030), (0.750, 0.098), (0.772, 0.085)]
 MARCO_GROSOR = 0.055                # medio grosor
+# remaches del marco: (distancia al eje, desvio lateral); los de desvio > 0 se reflejan
+MARCO_REMACHES = [(0.565, 0.050), (0.775, 0.142), (0.812, 0.000)]
 CANON = (0.800, 1.000, 0.048, 0.034)    # desde, hasta, separacion del eje del brazo, radio
 CANON_LADOS = 8
-TENTACULOS = 10
-TENTACULO = (0.110, -0.080, 0.046, 0.007)   # radio al eje y z de la raiz, grosor de raiz y de punta
-TENTACULO_FIN = ((0.500, -0.300), (0.330, -0.500))  # (radio al eje, z) de la punta: se alternan largo y corto
-TENTACULO_GIRO = 0.55               # radianes que se retuerce de la raiz a la punta
-TENTACULO_TRAMOS = 6
+TENTACULOS = 12
+TENTACULO = (0.120, -0.080, 0.056, 0.016)   # radio al eje y z de la raiz, grosor de raiz y de punta
+TENTACULO_FIN = ((0.620, -0.220), (0.450, -0.420))  # (radio al eje, z) de la punta: se alternan largo y corto
+TENTACULO_ONDA = 0.32               # radianes que serpentea a cada lado (una S entera de la raiz a la punta)
+TENTACULO_TRAMOS = 10
 PICO = [(0.0, -0.215, 0.040), (0.0, -0.290, -0.020), (0.0, -0.345, -0.130)]
 PICO_RADIO = (0.095, 0.060, 0.008)
 # False = pivote en el centro de la caja (lo que acepta validar-modelo.py): el ojo queda 0.21 a proa del
@@ -120,7 +122,8 @@ def barrido(bm, C, mat, puntos, radios, lados, arriba=(0.0, 0.0, 1.0)):
 
 
 def marco(bm, C, mat, U, W, fuera, dentro, grosor):
-    """Contorno hueco con grosor. fuera/dentro: mitad derecha del contorno (d, w); se refleja en w."""
+    """Contorno hueco con grosor. fuera/dentro: mitad derecha del contorno (d, w); se refleja en w.
+    fu = 0 en el contorno de fuera y 1 en el de dentro (cruza cada liston del marco)."""
     def vuelta(mitad):
         return [(d, w) for d, w in mitad] + [(d, -w) for d, w in mitad[::-1]]
     Z = Vector((0.0, 0.0, 1.0))
@@ -130,7 +133,8 @@ def marco(bm, C, mat, U, W, fuera, dentro, grosor):
             fila = []
             for d, w in contorno:
                 vt = bm.verts.new(U * d + W * w + Z * (s * grosor))
-                vt[C["fu"]], vt[C["fv"]], vt[C["borde"]], vt[C["tono"]] = 0.0, 0.0, 0.0, 0.0
+                vt[C["fu"]], vt[C["fv"]] = (0.0 if nombre == "f" else 1.0), 0.0
+                vt[C["borde"]], vt[C["tono"]] = 1.0, 0.0      # borde = 1: es el marco (el acople lleva 0)
                 fila.append(vt)
             capas[nombre, s] = fila
     n = len(capas["f", 1])
@@ -162,11 +166,15 @@ def construir():
     barrido(bm, C, M_PIEL, PICO, PICO_RADIO, 6, arriba=(1.0, 0.0, 0.0))
     r0, z0, g0, g1 = TENTACULO
     for k in range(TENTACULOS):
-        a0 = 2 * pi * (k + 0.3) / TENTACULOS
+        a0 = 2 * pi * (k + 0.5) / TENTACULOS     # con 12, ninguno cae debajo de un brazo
         r1, z1 = TENTACULO_FIN[k % 2]
-        giro = TENTACULO_GIRO * (1 if k % 2 else -1)
-        control = [(r0, z0, 0.0), (r0 + 0.10, z0 - 0.20, 0.3), (r1 * 0.55, z1 * 0.95, 0.7), (r1, z1, 1.0)]
-        curva = bezier([(r * cos(a0 + giro * t), r * sin(a0 + giro * t), z) for r, z, t in control], TENTACULO_TRAMOS)
+        onda = TENTACULO_ONDA * (1 if k % 2 else -1)
+        curva = []
+        for j in range(TENTACULO_TRAMOS + 1):
+            t = j / TENTACULO_TRAMOS
+            r = r0 + (r1 - r0) * t ** 0.8
+            a = a0 + onda * sin(2 * pi * t) * (0.35 + 0.65 * t)
+            curva.append((r * cos(a), r * sin(a), z0 + (z1 - z0) * t ** 1.3))
         barrido(bm, C, M_PIEL, curva,
                 [g0 + (g1 - g0) * (j / TENTACULO_TRAMOS) for j in range(TENTACULO_TRAMOS + 1)], 5,
                 arriba=(cos(a0), sin(a0), 0.0))
@@ -230,6 +238,11 @@ HIERRO = (0.045, 0.043, 0.042)
 BRONCE = (0.150, 0.095, 0.045)          # el roce de los cantos
 ACERO_SOMBRA = (0.090, 0.100, 0.110)    # canones
 ACERO = (0.260, 0.280, 0.300)
+REBAJE = (0.26, 0.74)       # el panel hundido de cada liston del marco (fraccion de su ancho, de fuera a dentro)
+LISTON_CLARO = 0.45         # cuanto bronce se mezcla en el canto alto que rodea el rebaje
+REBAJE_TONO = 0.45          # cuanto queda del color en el rebaje
+REMACHE_RADIO = 0.017       # en unidades del modelo (menos de ~0.012 no llega al juego)
+REMACHE_COLOR = (0.300, 0.200, 0.090)
 ROCE = 0.66                 # umbral del ruido: menos = mas bronce a la vista
 
 
@@ -290,12 +303,15 @@ def _arbol(mat):
     def no(f):
         return mate("SUBTRACT", 1.0, f)
 
-    v = atributo("fv")
+    u, v, borde = atributo("fu"), atributo("fv"), atributo("borde")
     geo = N.new("ShaderNodeNewGeometry")
     pos = geo.outputs["Position"]
     xyz = N.new("ShaderNodeSeparateXYZ")
     L.new(pos, xyz.inputs[0])
     x, y, z = xyz.outputs
+    nxyz = N.new("ShaderNodeSeparateXYZ")
+    L.new(geo.outputs["True Normal"], nxyz.inputs[0])
+    nz = nxyz.outputs[2]
     negro = (0.0, 0.0, 0.0)
     emite, metal, rug, altura = negro, 0.0, 0.5, 0.0
     mugre = rampa(ruido(pos, 6.0, 4.0), 0.30, 0.80)
@@ -330,8 +346,24 @@ def _arbol(mat):
         roce = mate("GREATER_THAN", ruido(pos, 22.0, 3.0), ROCE)
         base = mezcla(mate("MULTIPLY", mugre, mate("MULTIPLY_ADD", grano, 0.5, 0.5)), HIERRO_SOMBRA, HIERRO)
         base = mezcla(roce, base, BRONCE)
+        # las caras de arriba y de abajo del marco: panel hundido y remaches
+        cara = y_(mate("GREATER_THAN", borde, 0.99), mate("GREATER_THAN", mate("ABSOLUTE", nz), 0.9))
+        d2 = 1.0
+        for g in BRAZOS:
+            a = radians(g)
+            for d, w in MARCO_REMACHES:
+                for s in ((1, -1) if w else (1,)):
+                    px, py = d * cos(a) - s * w * sin(a), d * sin(a) + s * w * cos(a)
+                    dx, dy = mate("SUBTRACT", x, px), mate("SUBTRACT", y, py)
+                    d2 = mate("MINIMUM", d2, mate("ADD", mate("MULTIPLY", dx, dx), mate("MULTIPLY", dy, dy)))
+        remache = y_(cara, mate("LESS_THAN", d2, REMACHE_RADIO ** 2))
+        rebaje = y_(cara, mate("GREATER_THAN", u, REBAJE[0]), mate("LESS_THAN", u, REBAJE[1]), no(remache))
+        liston = y_(cara, no(rebaje), no(remache))           # el canto que queda alto, mas claro
+        base = mezcla(mate("MULTIPLY", liston, LISTON_CLARO), base, BRONCE)
+        base = mezcla(rebaje, base, [c * REBAJE_TONO for c in HIERRO_SOMBRA])
+        base = mezcla(remache, base, REMACHE_COLOR)
         metal, rug = 0.8, 0.45
-        altura = mate("MULTIPLY", grano, 0.4)
+        altura = mate("ADD", mate("SUBTRACT", mate("MULTIPLY", grano, 0.4), rebaje), remache)
     else:   # Canon: acero cepillado; la tapa de la punta es la boca, negra
         boca = mate("GREATER_THAN", v, 0.995)
         base = mezcla(boca, mezcla(mate("MULTIPLY_ADD", grano, 0.5, 0.25), ACERO_SOMBRA, ACERO), negro)

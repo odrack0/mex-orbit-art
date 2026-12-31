@@ -1691,13 +1691,15 @@ Unidad = del eje del ojo a la boca de los cañones (radio 1); un brazo hacia +Y.
 
 **Diales de forma**: `BRAZOS` (ángulos), `CUERPO` / `CUERPO_LADOS` / `LOBULO` / `BULTO`, `OJO` / `PARPADO` /
 `OJO_LADOS`, `PUAS` / `PUA` / `PUA_SUBE`, `BRAZO` / `BRAZO_LADOS`, `ACOPLE` / `ACOPLE_LADOS`, `MARCO_FUERA` /
-`MARCO_DENTRO` / `MARCO_GROSOR`, `CANON` / `CANON_LADOS`, `TENTACULOS` / `TENTACULO` / `TENTACULO_FIN` /
-`TENTACULO_GIRO` / `TENTACULO_TRAMOS`, `PICO` / `PICO_RADIO` y `PIVOTE_EN_OJO`.
+`MARCO_DENTRO` / `MARCO_GROSOR` / `MARCO_REMACHES`, `CANON` / `CANON_LADOS`, `TENTACULOS` / `TENTACULO` /
+`TENTACULO_FIN` / `TENTACULO_ONDA` / `TENTACULO_TRAMOS`, `PICO` / `PICO_RADIO` y `PIVOTE_EN_OJO`.
 
 **Diales de pintura**: `PIEL_SOMBRA` / `PIEL` / `PIEL_CLARA` y `ESCAMAS` (la piel es un Voronoi: cada celda una
 escama, clara en el lomo y oscura en el borde), `MOTA` / `MOTA_LUZ` / `MOTAS` / `MOTA_RADIO` (motas amarillas
 que emiten), `IRIS_CENTRO` / `IRIS_BORDE` / `IRIS_LUZ` / `IRIS_APAGA` y `PUPILA` (la rendija va a lo largo de
-Y), `HIERRO*` / `BRONCE` / `ROCE` (acoples y marcos) y `ACERO*` (cañones; la tapa de la punta es la boca, negra).
+Y), `HIERRO*` / `BRONCE` / `ROCE` (acoples y marcos), `REBAJE` / `REBAJE_TONO` / `LISTON_CLARO` (el panel hundido
+de cada listón del marco y el canto claro que lo rodea), `REMACHE_RADIO` / `REMACHE_COLOR` y `ACERO*` (cañones;
+la tapa de la punta es la boca, negra).
 
 **El pivote** (`PIVOTE_EN_OJO`): una figura de tres brazos no tiene la caja centrada en su eje. Con el pivote en
 el ojo gira sobre el ojo, pero `validar-modelo.py` lo **rechaza** («pivote desviado el 11,8 %»). Se dejó en el
@@ -1707,7 +1709,13 @@ Queda como decisión abierta en `PENDIENTES.md`.
 **Calibrado en el bestiario** (2 vueltas): el iris emitía con verde 0,20 y en el pico del pulso se iba a
 amarillo; se bajó a 0,11 y el pulso del cliente a un máximo de 2,4. Es la misma trampa del lima del Tenaza.
 
-Medido: 2 390 tris, caja 1,81 × 1,57 × 0,84, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+**2.ª pasada (misma tarde)**: el marco lleva **rebaje** (panel oscuro hundido con canto claro alrededor) y cinco
+**remaches** por brazo, pintados por posición sobre sus caras de arriba y de abajo (`marco()` marca `fu` = 0
+fuera y 1 dentro, y `borde` = 1). Los **tentáculos** pasan de 10 a 12, más gruesos, más abiertos (hasta radio
+0,62) y serpenteando en S (`TENTACULO_ONDA`). Con una Bézier y un giro lineal salían como palos rectos desde
+arriba; con la onda a 0,50 y 9 tramos salían en zigzag; quedó en 0,32 y 10 tramos.
+
+Medido (2.ª versión): 3 002 tris, caja 1,81 × 1,61 × 0,77, una pieza, `validar-modelo.py` **APTO**. En el cliente:
 `assets/npcs/triada.glb` + `data/npcs/triada.json`, en el bestiario (MOVIMIENTO 0,021). **Sin alta en
 `npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
-9,8 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).
+11,2 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).
