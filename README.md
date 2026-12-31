@@ -1719,3 +1719,39 @@ Medido (2.ª versión): 3 002 tris, caja 1,81 × 1,61 × 0,77, una pieza, `valid
 `assets/npcs/triada.glb` + `data/npcs/triada.json`, en el bestiario (MOVIMIENTO 0,021). En
 `npc_catalog` desde la migración `2026.12.30.5` (3 en el 1-1, números provisionales). Norma low-poly (`--type=npc_normal --screen-size 190`): **1 error**, triángulos nunca visibles
 11,2 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).
+
+## NPC orgánico por código: la Anémona-14 (30-dic-2026)
+
+Bicho orgánico radial: una **cúpula** de membrana gris azulada con una **roseta de diez pétalos** alrededor
+de la boca, **ocho bulbos** de luz ámbar en tallo y **cuatro tentáculos** con cilios que se arquean y acaban en
+gancho. Láminas en `source/3d-models/procedural/anemona-14/concepto/`. Es un NPC.
+
+```bash
+blender --background --factory-startup --python tools/anemona-volumenes.py -- source/3d-models/procedural/anemona-14
+SIN_TEXTURA=1 ...   # solo la forma, renders en renders-forma/
+```
+
+Ejes: alto en Z, simétrica en X y en Y (el pivote cae solo en el eje de la boca). Unidad = del eje a la punta de
+los bulbos cardinales. Primitivas: `cuerpo()` (anillos horizontales: la cúpula, con la boca hundida),
+`barrido()` (bulbos con su tallo, tentáculos, cilios) y `suave()` (Catmull-Rom por los puntos de paso del
+tentáculo). **La roseta no es geometría**: se pinta por posición (ángulo y radio en planta) y sale en relieve.
+
+Diales de forma: `CUPULA` / `CUPULA_LADOS`, `BULBO` (perfil distancia–radio) / `BULBO_LADOS` / `BULBOS`
+(ángulo y escala de cada uno) / `BULBO_Z`, `TENTACULO` (puntos de paso del primer cuadrante; los otros tres son
+su espejo) / `TENTACULO_GROSOR` / `TENTACULO_LADOS` / `TENTACULO_SUAVE`, `CILIOS` (entre qué puntos lleva
+cilios) y `CILIO` (largo, grosor, cuánto sube).
+
+Diales de pintura: `MEMBRANA*`, `IRISADO` / `IRISADO_UMBRAL` (manchas violeta), `NERVIO*`, `FALDA` / `FALDA_Z`,
+`BOCA` / `BOCA_BORDE` / `BOCA_RADIO`, `VENA_LUZ` / `VENA_ANCHO` (venas doradas de la membrana, emiten),
+`PETALOS` / `PETALO_RADIO` / `PETALO_ANCHO` / `PETALO_PANZA` / `NERVIO_GROSOR` (la roseta), `AMBAR*`,
+`BULBO_LUZ` / `BULBO_LUZ_BASE` / `BULBO_VENA` / `BULBO_VENA_ANCHO` / `NUCLEO_LUZ` / `NUCLEO` / `TALLO` (los
+bulbos) y `PIEL*` / `PUNTA` (tentáculos).
+
+Calibración en el bestiario: con el resplandor del bulbo a (1, 0,33, 0) y las venas a (1, 0,55, 0,04) los
+bulbos salían **amarillos** en el juego; quedaron en (1, 0,20, 0) y (1, 0,38, 0,02), y el núcleo en
+(1, 0,03, 0). Las venas, a 0,020 y 0,030 de medio ancho, salían como manchas; quedaron en 0,011 y 0,016.
+
+Medido: 2 484 tris, caja 2,19 × 2,03 × 0,67, una pieza, `validar-modelo.py` **APTO**. En el cliente:
+`assets/npcs/anemona.glb` + `data/npcs/anemona.json`, en el bestiario (MOVIMIENTO 0,015). **Sin alta en
+`npc_catalog`.** Norma low-poly (`--type=npc_normal --screen-size 200`): **1 error**, triángulos nunca visibles
+8,2 % (tapas de las piezas enterradas); dentro del rango de triángulos (2 000–4 000).

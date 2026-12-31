@@ -83,6 +83,19 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Error de la norma low-poly.** 11,2 % de triángulos nunca visibles (tapas de piezas enterradas).
 - [ ] **Verla viva en el 1-1.** Dada de alta en dev (migración `2026.12.30.5`, 3 en el 1-1); falta confirmarlo en el juego.
 
+### Anémona-14
+
+- [ ] **Dictamen del parecido.** 1.ª versión, solo en el bestiario. Falta que el usuario la vea.
+- [ ] **La roseta es pintura, no relieve.** En el concepto los pétalos son nervios gruesos en volumen sobre la
+  membrana; aquí van pintados con relieve de normal map. Se leen, pero planos.
+- [ ] **Los bulbos no se ven translúcidos.** En el concepto son gotas de cristal con el núcleo dentro; aquí son
+  opacos con el núcleo pintado, y el núcleo rojo casi no se distingue a 200 px.
+- [ ] **Los tentáculos de atrás tapan los bulbos diagonales** en el retrato del juego.
+- [ ] **Falda de abajo sin detalle.** El concepto tiene pliegues radiales en la vista inferior; aquí es crema liso.
+- [ ] **Sin animación.** Tentáculos y bulbos piden esqueleto; hoy solo respira la luz.
+- [ ] **Error de la norma low-poly.** 8,2 % de triángulos nunca visibles (tapas de piezas enterradas).
+- [ ] **Alta en el server.** Sin alta en `npc_catalog`: no aparece en ningún mapa.
+
 ### Tábano-07
 
 - [ ] **Velocidad 300 o 360.** Se bajó a 300 (migración `2026.12.29.4`) para que la Phoenix lo alcance; queda
