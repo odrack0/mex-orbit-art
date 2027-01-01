@@ -2255,3 +2255,37 @@ sobre el brazo y `LLAMA_CASCO` a 7,5 lenguas por unidad. **Los valores de la 4.�
 
 Medido: caja **1,100 × 1,233 × 0,273**, 2 236 tris, los tres **APTO**, cuatro marcadores. Autotest completo
 **OK** con la Fuego; `juego-antes-despues.png` compara 4.ª y 5.ª en el juego. Base y polar no se capturaron.
+
+## Tercera nave por código: la Ascua, una geometría y tres diseños
+
+Pedida el 31-dic-2026 («esta igual tiene tres diseños»). `tools/ascua-volumenes.py` sigue el patrón de la
+Manta: UNA malla y `DISENO=base|fuego|polar`; cada diseño en `source/3d-models/procedural/ascua/<diseño>/`,
+láminas en `concepto/`, comparativa en `tres-disenos.png`. El horneado (sobremuestreo, `TEX_PESO`, `GRANO`)
+y los renders son los de la Manta.
+
+**Forma** (proa a +Y): fuselaje y cabina por secciones (`FUSELAJE`, `CABINA`), un cañón grande bajo la proa
+(`CANON_EN`, `CANON`, `CANON_LENTE`), dos motores (`MOTOR_X`, `MOTOR_EN`, `MOTOR`, `MOTOR_DENTRO`), dos
+aletas en V (`ALETA`, `ALETA_X`, `ALETA_ABRE`, `ALETA_GRUESO`), una placa de ala a cada lado (`PLACA`,
+`PLACA_Z`, `PLACA_GRUESO`) y las dos **hojas en media luna**: un arco de círculo en planta (`HOJA_CENTRO`,
+`HOJA_RADIO`, `HOJA_ARCO`) barrido con una sección de cuatro puntos con la cresta cargada hacia dentro
+(`HOJA_ANILLOS`, `HOJA_ANCHO`, `HOJA_GRUESO`, `HOJA_AFILA` = cómo afila hacia la punta, `HOJA_CAIDA` = cuánto
+baja la punta). Marcadores: `tobera_1/2` en la boca de cada motor; `canon_izq` y `canon_der` van **los dos en
+la boca del único cañón**, a 0,012 del centro.
+
+**Pintura** (tabla `DISENOS`: `casco` = hojas, `fuselaje`, `placa`, `aleta`, `cristal`, `luz`, `patron`):
+
+| diseño | hojas | placas | emite |
+|---|---|---|---|
+| base | acero claro | carbono | nada (solo metales) |
+| fuego | acero oscuro | negras con llamas (`LLAMA_PLACA`) | tira de las hojas, llamas, cabina ámbar, lente y motores |
+| polar | plata clara | azul marino con rosa de los vientos (`ROSA`) | tira, lente y motores, en cian |
+
+Comunes: tramos de chapa de la hoja (`HOJA_TRAMOS`, `HOJA_JUNTA`), filo pulido (`HOJA_FILO`), la tira del
+canto de dentro (`TIRA`, `TIRA_TRAMOS`; en el base es una ranura oscura), `MAQUINA`, `FACETAS`, `FILETE`
+(borde de las aletas en polar), `TOBERA_LUZ`. Los grises van más fríos que los de la Manta, cuya plata salió
+rosada con la luz del juego.
+
+**Medido** (los tres iguales): 1 172 tris, caja 1,040 × 1,232 × 0,360, **APTO**, cuatro marcadores en su
+sitio (`juego-anclajes-<code>.png`). Norma low-poly: **2 errores** — 10 aristas no-manifold y 12,8 % nunca
+visibles. En el cliente son tres fichas (`ascua`, `ascua_fuego`, `ascua_polar`). **Sin alta en el server y
+sin ver con la luz del juego.**
