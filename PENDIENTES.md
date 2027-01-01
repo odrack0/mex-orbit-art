@@ -154,7 +154,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 `tools/ascua-volumenes.py` · 2.ª pasada (hombros, hojas en placas, costilla). En dev desde la migración 2026.12.31.9. Falta que el usuario la vuele.
 
-- [ ] **Acero pardo.** Con la luz del juego el lado iluminado de las hojas sale marrón/cobre (también en la plata de la Manta): mirar la luz del mundo sobre metales claros.
+- [x] **Acero pardo.** Resuelto subiendo el sol del mundo (`tilt` 125 en `lighting.json` del cliente, 31-dic-2026). Falta volver a capturar la Manta y la Nimbo con la luz nueva.
 - [ ] **Fuselaje.** Ya tiene hombros y lomo; falta el morro facetado del concepto.
 - [ ] **Placas de ala.** Inclinadas, pero sin canto biselado.
 - [ ] **Un solo cañón, dos marcadores.** `canon_izq` y `canon_der` están juntos en la boca; falta ver disparando si los dos rayos se leen como uno.
