@@ -154,7 +154,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 `tools/ascua-volumenes.py` · 2.ª pasada (hombros, hojas en placas, costilla). En dev desde la migración 2026.12.31.9. Falta que el usuario la vuele.
 
-- [x] **Acero pardo.** Resuelto subiendo el sol del mundo (`tilt` 125 en `lighting.json` del cliente, 31-dic-2026). Falta volver a capturar la Manta y la Nimbo con la luz nueva.
+- [x] **Acero pardo.** Resuelto subiendo el sol del mundo (`tilt` 125 en `lighting.json` del cliente, 31-dic-2026). Manta y Nimbo recapturadas con la luz nueva: bien.
 - [ ] **Fuselaje.** Ya tiene hombros y lomo; falta el morro facetado del concepto.
 - [ ] **Placas de ala.** Inclinadas, pero sin canto biselado.
 - [ ] **Un solo cañón, dos marcadores.** `canon_izq` y `canon_der` están juntos en la boca; falta ver disparando si los dos rayos se leen como uno.
@@ -164,7 +164,7 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 `tools/manta-volumenes.py` · 3.ª pasada (pintura y nitidez del horneado). En dev desde la migración 2026.12.31.8. Falta que el usuario la vuele.
 
-- [ ] **Plata rosada.** Con la luz del juego el casco plata (base y polar) sale rosado/crema; hay que enfriarlo.
+- [x] **Plata rosada.** Resuelto con el sol alto del mundo (31-dic-2026): base y polar salen plata fría, sin tocar la textura.
 - [ ] **Decidir cómo se eligen los diseños.** Hoy son tres fichas de nave sueltas; el cliente no tiene sistema de diseños.
 - [ ] **Forma.** Cuerpo ensanchado (4.ª pasada). Los brazos siguen sin fundirse con él y los motores no tienen el detalle de la lámina (tubos curvos, rejillas modeladas).
 - [ ] **Rosas de los vientos.** En el juego miden unos 6 px y casi no se leen.

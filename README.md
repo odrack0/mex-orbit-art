@@ -2324,3 +2324,15 @@ Lo que se ve con la luz del juego:
   no lo evitó. Es un asunto de la luz del mundo sobre metales claros, no de esta textura. Sin corregir.
 - En el diseño base, la ranura oscura de la tira casi no se distingue.
 - No se comprobó cómo se leen los dos rayos saliendo del único cañón.
+
+### Manta y Nimbo con la luz nueva (31-dic-2026)
+
+El cliente subió el sol del mundo (`world_light.tilt` 100 → 125, ver su README, «El sol del mundo, más
+alto»). Recapturadas las cuatro naves con la cuenta de pruebas, autotest OK en las cuatro:
+`manta-04/juego-vuelo-<code>.png`, `juego-cerca-<code>.png`, `nimbo-03/juego-*-nimbo.png` y la tira
+`manta-04/juego-luz-nueva.png` (Fuego con la luz de antes, luego Nimbo, Manta base, Fuego y Polar).
+
+- **Manta base y polar:** el casco sale plata fría; el rosado/crema de antes desapareció sin tocar la
+  textura (rojo/azul de lo claro: 0,84 y 0,72).
+- **Manta fuego:** igual de legible, el naranja algo más amarillo y claro que antes.
+- **Nimbo:** la máscara de aluminio y el aro blanco se leen neutros (1,06).
