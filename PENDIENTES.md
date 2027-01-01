@@ -150,6 +150,16 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 - [ ] **Verlo vivo en el 1-1.** Alta en dev hecha (migración `2026.12.31.5`, 2 en el mapa, sin escolta);
   falta que el usuario lo vea moverse y pelear, y el tamaño junto a las Égidas.
 
+### Saeta (nave, tres diseños: base, fuego, polar)
+
+`tools/saeta-volumenes.py` · 1.ª versión, una malla y tres pinturas. Falta que el usuario la vea.
+
+- [ ] **Verla en el juego.** Sin alta en el server; colores sin comprobar con la luz del mundo.
+- [ ] **Detalle del concepto que falta.** Rejillas a los lados de la cabina, ranuras de las mejillas, facetas del morro, soportes de las placas, tornillos, y el diseño fuego lleva llamas también en las mejillas.
+- [ ] **Base azulado.** En el render de Blender el gris sale azulado (albedo frío a propósito para la luz cálida del juego); comprobar en el juego que se lee gris.
+- [ ] **Dos cañones por lado, un marcador.** `canon_izq`/`canon_der` van entre las dos bocas de cada barquilla.
+- [ ] **Norma low-poly.** 4 triángulos degenerados (la aguja), 2 aristas no-manifold, 10,1 % nunca visibles.
+
 ### Ascua (nave, tres diseños: base, fuego, polar)
 
 `tools/ascua-volumenes.py` · 2.ª pasada (hombros, hojas en placas, costilla). En dev desde la migración 2026.12.31.9. Falta que el usuario la vuele.

@@ -2336,3 +2336,47 @@ alto»). Recapturadas las cuatro naves con la cuenta de pruebas, autotest OK en 
   textura (rojo/azul de lo claro: 0,84 y 0,72).
 - **Manta fuego:** igual de legible, el naranja algo más amarillo y claro que antes.
 - **Nimbo:** la máscara de aluminio y el aro blanco se leen neutros (1,06).
+
+## Cuarta nave por código: la Saeta (31-dic-2026)
+
+`tools/saeta-volumenes.py` · láminas en `source/3d-models/procedural/saeta/concepto/`. Como la Manta y la
+Ascua: **una malla y tres pinturas** (`DISENO=base|fuego|polar`, cada una en su carpeta). El script sale
+del de la Ascua (mismas primitivas, mismo horneado con `TEX_SUPER`/`TEX_PESO`, misma cola).
+
+```bash
+for d in base fuego polar; do DISENO=$d blender --background --factory-startup \
+    --python tools/saeta-volumenes.py -- source/3d-models/procedural/saeta; done
+```
+
+**Forma** (proa a +Y): fuselaje en flecha con boca y aguja en la proa, mejillas a los lados del morro,
+cabina y lomo con torreta; a cada lado un pilón vertical con rejilla, **dos motores apilados** (cuatro en
+total) con toma delante y tobera detrás, una placa plana encima y una barquilla con dos cañones.
+
+| Dial | Qué mueve |
+|---|---|
+| `FUSELAJE`, `CABINA`, `LOMO`, `TORRETA` | secciones (y, medio ancho, z abajo, z arriba, chaflán) del cuerpo central |
+| `MEJILLA_X`, `MEJILLA` | el carenado a cada lado del morro |
+| `BOCA_EN`, `BOCA`, `AGUJA` | la boca de la proa y su aguja (tornos) |
+| `PILON_X`, `PILON` | el bloque vertical entre fuselaje y motores |
+| `MOTOR_X`, `MOTOR_Z`, `MOTOR_Y`, `MOTOR_LADOS` | dónde va cada motor (±x, ±z) y sus lados |
+| `MOTOR`, `MOTOR_TOMA`, `MOTOR_DENTRO` | perfiles (radio, avance) del cuerpo, de la toma con su cono y del fondo de la tobera |
+| `PLACA`, `PLACA_Z`, `PLACA_CAE`, `PLACA_GRUESO` | la placa de encima de los motores |
+| `BARQUILLA_X`, `BARQUILLA`, `CANON_X`, `CANON_Z`, `CANON_Y`, `CANON` | barquillas y sus dos cañones |
+
+**Pintura** (tabla `DISENOS`: `casco`, `placa`, `pilon`, `maquina`, `cristal`, `luz`, `patron`):
+
+| Dial | Qué mueve |
+|---|---|
+| `PLACAS`, `PLACA_LINEA`, `PLACA_LARGUERO` | juntas de chapa **rectas** (el voronoi de las otras naves se leía como piedra agrietada en un casco tan largo) |
+| `LLAMA`, `LLAMA_MORRO`, `LLAMA_PLACA`, `LLAMA_RUIDO`, `LLAMA_TONOS`, `LLAMA_LUZ` | fuego: lenguas desde la proa hacia atrás y sobre las placas |
+| `FRANJA`, `ROSA_MORRO`, `ROSA_PLACA`, `FILETE` | polar: banda azul del morro y rosas de los vientos |
+| `MARCO` | base: el rebaje de las placas |
+| `REJILLA` | lamas de la cara de delante de pilones y barquillas |
+| `ANILLOS` | anillos de los motores (los cañones van lisos) |
+| `TOMA_ARO`, `TOBERA_LUZ` | el aro que emite en la toma y el fondo de la tobera (solo fuego y polar) |
+| `OSCURO` | rejillas, ranuras y panza |
+
+Medido: **2 168 tris**, caja 0,900 × 1,270 × 0,353, los tres **APTO**; seis marcadores (`tobera_1..4`,
+`canon_izq`, `canon_der`) en su sitio en `view_anchors`. Norma low-poly: 3 errores (4 triángulos
+degenerados, 2 aristas no-manifold, 10,1 % nunca visibles). En el cliente como `saeta`, `saeta_fuego` y
+`saeta_polar`; **sin alta en el server** y sin ver con la luz del juego.
