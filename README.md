@@ -2307,3 +2307,20 @@ Pedida por el usuario; el server no se toca. Cambia la malla (común a los tres 
 - **Placas de ala inclinadas** (`PLACA_CAE`): bajan hacia fuera.
 
 Medido: **1 600 tris**, caja 1,042 × 1,232 × 0,360, los tres **APTO**, cuatro marcadores.
+
+### La Ascua vuela en dev (31-dic-2026)
+
+Migración `2026.12.31.9` (mex-orbit-data-base): los tres diseños son tres naves del catálogo, con los números
+de la Phoenix. Las dos cuentas de dev tienen las tres; la del usuario lleva activa la Fuego. Autotest completo
+**OK con cada diseño activo** (12 especies, 0 muertes). Capturas con la cámara del juego:
+`juego-cerca-<code>.png`, `juego-vuelo-<code>.png` y las tres juntas ampliadas 3× en `juego-tres-x3.png`.
+
+Lo que se ve con la luz del juego:
+
+- **Se leen** las placas de las hojas con sus juntas, la tira de luz (naranja y cian), las llamas, las rosas
+  de los vientos, la cabina y los hombros. La costilla interior se ve como un borde oscuro.
+- **El acero sale pardo por el lado de la luz.** La hoja izquierda se ve marrón/cobre y la derecha plata, en
+  los tres diseños: es la luz cálida del mapa, y enfriar más el albedo (ya va más frío que el de la Manta)
+  no lo evitó. Es un asunto de la luz del mundo sobre metales claros, no de esta textura. Sin corregir.
+- En el diseño base, la ranura oscura de la tira casi no se distingue.
+- No se comprobó cómo se leen los dos rayos saliendo del único cañón.
