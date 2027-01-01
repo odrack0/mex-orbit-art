@@ -152,14 +152,13 @@ Formato de cada pendiente: qué es, por qué importa y de dónde sale el dato.
 
 ### Ascua (nave, tres diseños: base, fuego, polar)
 
-`tools/ascua-volumenes.py` · 1.ª versión, una malla y tres pinturas. Falta que el usuario la vea.
+`tools/ascua-volumenes.py` · 2.ª pasada (hombros, hojas en placas, costilla). Falta que el usuario la vea.
 
 - [ ] **Verla en el juego.** Sin alta en el server; colores y grosor de las hojas sin comprobar con la cámara del juego.
-- [ ] **Fuselaje.** Más simple y estrecho que el del concepto: faltan los hombros, las tomas laterales y el morro facetado.
-- [ ] **Hojas.** Son un arco de círculo limpio; en el concepto llevan placas escalonadas, remaches y una costilla interior con rejillas.
-- [ ] **Placas de ala.** Planas; en el concepto van inclinadas y con canto biselado.
+- [ ] **Fuselaje.** Ya tiene hombros y lomo; falta el morro facetado del concepto.
+- [ ] **Placas de ala.** Inclinadas, pero sin canto biselado.
 - [ ] **Un solo cañón, dos marcadores.** `canon_izq` y `canon_der` están juntos en la boca; ver si los dos rayos se leen como uno.
-- [ ] **Norma low-poly.** 10 aristas no-manifold, 12,8 % nunca visibles. Solo 1 172 tris: hay margen para detalle.
+- [ ] **Norma low-poly.** 10 aristas no-manifold, 12,6 % nunca visibles.
 
 ### Manta-04 (nave, tres diseños: base, fuego, polar)
 

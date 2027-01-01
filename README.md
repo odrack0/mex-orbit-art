@@ -2289,3 +2289,21 @@ rosada con la luz del juego.
 sitio (`juego-anclajes-<code>.png`). Norma low-poly: **2 errores** — 10 aristas no-manifold y 12,8 % nunca
 visibles. En el cliente son tres fichas (`ascua`, `ascua_fuego`, `ascua_polar`). **Sin alta en el server y
 sin ver con la luz del juego.**
+
+### 2.ª pasada de la Ascua (31-dic-2026): hombros, placas escalonadas y costilla
+
+Pedida por el usuario; el server no se toca. Cambia la malla (común a los tres diseños):
+
+- **Fuselaje:** un hombro a cada lado (`HOMBRO_X`, `HOMBRO`), con la cara de delante pintada como toma de
+  aire, y un lomo tras la cabina (`LOMO`).
+- **Hojas en placas escalonadas:** la hoja ya no es un barrido liso. Va en `HOJA_TRAMOS` placas de
+  `HOJA_PASOS` anillos; cada placa arranca más gruesa y algo más ancha (`HOJA_ESCALON`) y se rebaja hasta
+  la siguiente, como escamas. El escalón se apaga hacia la punta. Se fue `HOJA_ANILLOS`; `HOJA_TRAMOS` lo
+  usan ahora la malla y la pintura, así las juntas pintadas caen en los escalones.
+- **Costilla interior:** un forro oscuro con ranuras por el canto de dentro de cada hoja (`COSTILLA` = de
+  qué t a qué t, `COSTILLA_PASOS`, `COSTILLA_ANCHO`, `COSTILLA_ALTO`; pintura `COSTILLA_RANURAS`), material
+  propio.
+- **Remaches** pintados tras cada junta (`REMACHE`).
+- **Placas de ala inclinadas** (`PLACA_CAE`): bajan hacia fuera.
+
+Medido: **1 600 tris**, caja 1,042 × 1,232 × 0,360, los tres **APTO**, cuatro marcadores.

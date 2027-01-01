@@ -29,6 +29,11 @@ FUSELAJE = [(0.110, 0.045, -0.025, 0.030, 0.012), (0.040, 0.085, -0.045, 0.060, 
             (-0.380, 0.095, -0.040, 0.070, 0.018)]
 CABINA = [(0.035, 0.030, 0.045, 0.065, 0.008), (-0.030, 0.058, 0.060, 0.112, 0.014),
           (-0.150, 0.062, 0.065, 0.120, 0.014), (-0.240, 0.040, 0.065, 0.092, 0.010)]
+# los hombros a cada lado del fuselaje (su cara de delante es la toma de aire) y el lomo tras la cabina
+HOMBRO_X = 0.150
+HOMBRO = [(0.030, 0.030, -0.030, 0.035, 0.010), (-0.040, 0.055, -0.040, 0.050, 0.014),
+          (-0.280, 0.055, -0.040, 0.050, 0.014), (-0.340, 0.035, -0.030, 0.040, 0.010)]
+LOMO = [(-0.235, 0.035, 0.070, 0.098, 0.008), (-0.370, 0.028, 0.066, 0.088, 0.008)]
 # el canon: torno sobre el eje +Y desde (y, z). Perfil (radio, avance)
 CANON_EN = (-0.060, -0.075)
 CANON = [(0.040, 0.000), (0.055, 0.020), (0.055, 0.140), (0.043, 0.150), (0.043, 0.270), (0.052, 0.280),
@@ -43,7 +48,14 @@ MOTOR_DENTRO = [(0.052, 0.190), (0.046, 0.100), (0.003, 0.100)]
 HOJA_CENTRO = 0.330         # y del centro del arco
 HOJA_RADIO = 0.385
 HOJA_ARCO = (-80.0, 80.0)   # grados: de la raiz (atras, junto al fuselaje) a la punta (delante)
-HOJA_ANILLOS = 24
+HOJA_TRAMOS = 7             # placas de blindaje a lo largo de la hoja, escalonadas como escamas
+HOJA_PASOS = 3              # anillos por placa
+HOJA_ESCALON = 0.55         # cuanto mas gruesa arranca cada placa (y un cuarto de eso, mas ancha)
+# la costilla oscura que forra el canto de dentro de la hoja: de que t a que t, medio ancho y alto
+COSTILLA = (0.04, 0.72)
+COSTILLA_PASOS = 14
+COSTILLA_ANCHO = 0.014
+COSTILLA_ALTO = 0.030
 HOJA_ANCHO = 0.120          # medio ancho en planta
 HOJA_GRUESO = 0.032
 HOJA_AFILA = 1.8            # como se estrecha hacia la punta (alto = aguanta ancha y afila al final)
@@ -51,6 +63,7 @@ HOJA_CAIDA = 0.100          # cuanto baja la punta
 # la placa de ala tras cada hoja: esquinas (x, y), altura y grueso
 PLACA = [(0.100, 0.020), (0.400, 0.060), (0.520, -0.070), (0.470, -0.370), (0.110, -0.170)]
 PLACA_Z = -0.015
+PLACA_CAE = 0.10            # cuanto baja la placa por unidad hacia fuera
 PLACA_GRUESO = 0.018
 # las aletas en V: perfil (y, z), a ALETA_X del centro, cuanto se abren con la altura y grueso
 ALETA = [(-0.200, 0.060), (-0.400, 0.060), (-0.470, 0.230), (-0.380, 0.230)]
@@ -58,7 +71,7 @@ ALETA_X = 0.085
 ALETA_ABRE = 0.45
 ALETA_GRUESO = 0.014
 
-M_HOJA, M_PLACA, M_FUS, M_CRISTAL, M_ACERO, M_ALETA, M_LUZ, M_TOBERA = range(8)
+M_HOJA, M_PLACA, M_FUS, M_CRISTAL, M_ACERO, M_ALETA, M_LUZ, M_TOBERA, M_COSTILLA = range(9)
 
 
 # ----------------------------------------------------------------- primitivas
@@ -109,21 +122,38 @@ def prisma(bm, C, mat, puntos, grueso):
     loft(bm, C, mat, [[(p + n, 0.0, 0.0) for p in puntos], [(p - n, 0.0, 1.0) for p in puntos]])
 
 
+def _arco(lado, t):
+    """Centro, direccion hacia fuera, medio ancho y grueso de la hoja en t (0 raiz .. 1 punta)."""
+    a = radians(HOJA_ARCO[0] + (HOJA_ARCO[1] - HOJA_ARCO[0]) * t)
+    fuera = Vector((lado * cos(a), sin(a), 0.0))
+    c = Vector((lado * HOJA_RADIO * cos(a), HOJA_CENTRO + HOJA_RADIO * sin(a), -HOJA_CAIDA * t * t))
+    w = max(HOJA_ANCHO * (1 - t ** HOJA_AFILA) * (0.50 + 0.50 * sin(pi * t ** 0.8)), 0.003)
+    g = max(HOJA_GRUESO * (1 - t * t), 0.003)
+    return c, fuera, w, g
+
+
 def hoja(bm, C, lado):
-    """La hoja en media luna. fu = -1 (canto de dentro) .. 1 (filo de fuera), fv = 0 (raiz) .. 1 (punta)."""
+    """La hoja en media luna, en placas escalonadas. fu = -1 (canto de dentro) .. 1 (filo de fuera),
+    fv = 0 (raiz) .. 1 (punta). La cresta va cargada hacia dentro."""
+    arriba = Vector((0.0, 0.0, 1.0))
     anillos = []
-    for k in range(HOJA_ANILLOS + 1):
-        t = k / HOJA_ANILLOS
-        a = radians(HOJA_ARCO[0] + (HOJA_ARCO[1] - HOJA_ARCO[0]) * t)
-        fuera = Vector((lado * cos(a), sin(a), 0.0))
-        c = Vector((lado * HOJA_RADIO * cos(a), HOJA_CENTRO + HOJA_RADIO * sin(a), -HOJA_CAIDA * t * t))
-        w = max(HOJA_ANCHO * (1 - t ** HOJA_AFILA) * (0.50 + 0.50 * sin(pi * t ** 0.8)), 0.003)
-        g = max(HOJA_GRUESO * (1 - t * t), 0.003)
-        # la cresta va cargada hacia dentro: el lomo de dentro es corto y empinado, y el de fuera, ancho y
-        # tendido hasta el filo
-        anillos.append([(c - fuera * w, -1.0, t), (c - fuera * (w * 0.45) + Vector((0, 0, g)), -0.45, t),
-                        (c + fuera * w, 1.0, t), (c - Vector((0, 0, g * 0.5)), 0.0, t)])
+    for placa in range(HOJA_TRAMOS):
+        for k in range(HOJA_PASOS + 1):
+            t = (placa + k / HOJA_PASOS) / HOJA_TRAMOS
+            c, fuera, w, g = _arco(lado, t)
+            e = HOJA_ESCALON * (1 - k / HOJA_PASOS) * (1 - t)      # cada placa arranca gruesa; hacia la punta, menos
+            w, g = w * (1 + e * 0.25), g * (1 + e)
+            anillos.append([(c - fuera * w, -1.0, t), (c - fuera * (w * 0.45) + arriba * g, -0.45, t),
+                            (c + fuera * w, 1.0, t), (c - arriba * (g * 0.5), 0.0, t)])
     loft(bm, C, M_HOJA, anillos)
+    anillos = []
+    for k in range(COSTILLA_PASOS + 1):
+        f = k / COSTILLA_PASOS
+        c, fuera, w, g = _arco(lado, COSTILLA[0] + (COSTILLA[1] - COSTILLA[0]) * f)
+        p = c - fuera * (w * (1 + HOJA_ESCALON * 0.25) + COSTILLA_ANCHO * 0.5)
+        a, h = fuera * COSTILLA_ANCHO, arriba * (COSTILLA_ALTO / 2)
+        anillos.append([(p - a + h, -1.0, f), (p + a + h, 1.0, f), (p + a - h, 1.0, f), (p - a - h, -1.0, f)])
+    loft(bm, C, M_COSTILLA, anillos)
 
 
 def construir():
@@ -131,6 +161,7 @@ def construir():
     C = {n: bm.verts.layers.float.new(n) for n in ("fu", "fv")}     # para la pintura; se borran al exportar
     caja_y(bm, C, M_FUS, 0.0, FUSELAJE)
     caja_y(bm, C, M_CRISTAL, 0.0, CABINA)
+    caja_y(bm, C, M_FUS, 0.0, LOMO)
     torno_y(bm, C, M_ACERO, (0.0, CANON_EN[0], CANON_EN[1]), 1, CANON, 10)
     torno_y(bm, C, M_LUZ, (0.0, CANON_EN[0], CANON_EN[1]), 1, CANON_LENTE, 10)
     for lado in (1, -1):
@@ -138,7 +169,9 @@ def construir():
         torno_y(bm, C, M_ACERO, motor, -1, MOTOR, 12, (True, False))
         torno_y(bm, C, M_TOBERA, motor, -1, MOTOR_DENTRO, 12, (False, True))
         hoja(bm, C, lado)
-        prisma(bm, C, M_PLACA, [Vector((lado * x, y, PLACA_Z)) for x, y in PLACA], PLACA_GRUESO)
+        caja_y(bm, C, M_FUS, lado * HOMBRO_X, HOMBRO)
+        prisma(bm, C, M_PLACA, [Vector((lado * x, y, PLACA_Z - (x - PLACA[0][0]) * PLACA_CAE)) for x, y in PLACA],
+               PLACA_GRUESO)
         prisma(bm, C, M_ALETA, [Vector((lado * (ALETA_X + (z - ALETA[0][1]) * ALETA_ABRE), y, z)) for y, z in ALETA],
                ALETA_GRUESO)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
@@ -148,7 +181,7 @@ def construir():
     bm.free()
     for nombre, color in (("Hoja", (0.45, 0.47, 0.50)), ("Placa", (0.05, 0.05, 0.06)), ("Fuselaje", (0.25, 0.27, 0.30)),
                           ("Cristal", (0.02, 0.03, 0.05)), ("Acero", (0.10, 0.10, 0.11)), ("Aleta", (0.30, 0.32, 0.35)),
-                          ("Luz", (0.1, 0.4, 1.0)), ("Tobera", (0.03, 0.03, 0.03))):
+                          ("Luz", (0.1, 0.4, 1.0)), ("Tobera", (0.03, 0.03, 0.03)), ("Costilla", (0.04, 0.04, 0.05))):
         m = bpy.data.materials.new(nombre)
         m.use_nodes = True
         m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*color, 1.0)
@@ -199,10 +232,11 @@ D = DISENOS[DISENO]
 PLACAS = 9.0                            # escala de las juntas de chapa
 PLACA_LINEA = 0.010
 MAQUINA = ((0.012, 0.016, 0.020), (0.055, 0.070, 0.085))    # canon y motores
-HOJA_TRAMOS = 9.0                       # tramos de chapa a lo largo de la hoja
 HOJA_JUNTA = 0.035                      # grueso de la junta entre tramos (en fraccion de tramo)
 HOJA_FILO = 0.55                        # desde que fu el filo de fuera va pulido (mas claro)
 TIRA = (-0.88, -0.58, 0.10, 0.82)       # la tira del canto de dentro: fu de..a y fv de..a
+REMACHE = (0.08, 0.15, 2.5, 0.13)       # remaches tras cada junta: fv de..a dentro de la placa, cuantos a lo ancho y su medio lado
+COSTILLA_RANURAS = 26.0                 # ranuras de la costilla de dentro
 TIRA_TRAMOS = (7.0, 0.16)               # en cuantos trozos va partida y el hueco entre ellos
 LLAMA = ((0.550, 0.020, 0.000), (0.900, 0.230, 0.000), (0.950, 0.620, 0.020))   # rojo, naranja, amarillo
 LLAMA_PLACA = (0.100, 0.300, 9.0)      # lenguas de la placa: largo minimo, lo que anaden, lenguas por unidad
@@ -357,7 +391,10 @@ def _arbol(mat):
     if mat.name == "Hoja":
         tramo = mate("LESS_THAN", mate("FRACT", mate("MULTIPLY", v, HOJA_TRAMOS)), HOJA_JUNTA)
         base = mezcla(mate("GREATER_THAN", u, HOJA_FILO), casco, D["casco"][1])
-        base = mezcla(tramo, base, D["casco"][0])
+        en_placa = mate("FRACT", mate("MULTIPLY", v, HOJA_TRAMOS))
+        remache = y_(arriba, entre(en_placa, REMACHE[0], REMACHE[1]), mate("GREATER_THAN", u, -0.30),
+                     mate("LESS_THAN", mate("ABSOLUTE", mate("SUBTRACT", mate("FRACT", mate("MULTIPLY", u, REMACHE[2])), 0.5)), REMACHE[3]))
+        base = mezcla(o_(tramo, remache), base, D["casco"][0])
         base = mezcla(mate("LESS_THAN", nz, -0.15), base, [c * 0.5 for c in D["casco"][0]])
         tira = y_(arriba, entre(u, TIRA[0], TIRA[1]), entre(v, TIRA[2], TIRA[3]),
                   mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", v, TIRA_TRAMOS[0])), TIRA_TRAMOS[1]))
@@ -378,7 +415,8 @@ def _arbol(mat):
         costado = mate("GREATER_THAN", mate("ABSOLUTE", nx), 0.7)
         rejilla = y_(costado, entre(v, 0.30, 0.72), mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", py, 48.0)), 0.5))
         base = mezcla(junta, dos(D["fuselaje"]), D["fuselaje"][0])
-        base = mezcla(rejilla, base, MAQUINA[0])
+        toma = y_(mate("GREATER_THAN", ny, 0.55), mate("GREATER_THAN", apx, 0.105))
+        base = mezcla(o_(rejilla, toma), base, MAQUINA[0])
         base = mezcla(mate("LESS_THAN", nz, -0.15), base, MAQUINA[0])
         altura = mate("SUBTRACT", mate("MULTIPLY", grano, GRANO), mate("ADD", junta, rejilla))
     elif mat.name == "Cristal":
@@ -394,6 +432,11 @@ def _arbol(mat):
         base = mezcla(anillo, MAQUINA[0], MAQUINA[1])
         metal, rug = 0.3, 0.45
         altura = mate("MULTIPLY", anillo, 0.5)
+    elif mat.name == "Costilla":        # el forro oscuro del canto de dentro de la hoja, con ranuras
+        ranura = mate("GREATER_THAN", mate("FRACT", mate("MULTIPLY", v, COSTILLA_RANURAS)), 0.5)
+        base = mezcla(ranura, MAQUINA[0], MAQUINA[1])
+        metal, rug = 0.3, 0.5
+        altura = mate("MULTIPLY", ranura, 0.6)
     elif mat.name == "Aleta":
         base = dos(D["aleta"])
         if D["patron"] == "rosas":
